@@ -142,6 +142,11 @@
 
             <!-- Derecha: Navegación, Cuenta y Bolsa -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button onclick="cambiarVista('pedidos')" id="btn-nav-pedidos" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-zinc-300 hover:text-white bg-surface hover:bg-elevated border hairline transition">
+                    <span>Pedidos</span>
+                    <span id="nav-pedidos-activos-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                </button>
+
                 <button onclick="cambiarVista('tienda')" id="btn-nav-tienda" class="hidden sm:inline-flex px-3.5 py-2 rounded-full text-xs font-semibold text-zinc-300 hover:text-white bg-surface hover:bg-elevated border hairline transition">
                     Mi Tienda
                 </button>
@@ -172,6 +177,26 @@
 
         <!-- ==================== VISTA 1: EXPLORAR CATÁLOGO ==================== -->
         <div id="vista-explorar" class="space-y-6 sm:space-y-8">
+
+            <!-- BANNER FLOTANTE DE PEDIDO EN CURSO (ESTILO UBER EATS LIVE ACTIVITY) -->
+            <div id="banner-pedido-en-curso" onclick="cambiarVista('pedidos')" class="hidden cursor-pointer bg-surface hover:bg-elevated/80 border border-emerald-500/30 rounded-2xl p-4 transition shadow-lg">
+                <div class="flex items-center justify-between gap-3 mb-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                        </span>
+                        <div>
+                            <p id="live-banner-titulo" class="text-xs font-bold text-white">Tu pedido está en proceso</p>
+                            <p id="live-banner-subtitulo" class="text-[11px] text-zinc-400">Toca para ver el seguimiento detallado</p>
+                        </div>
+                    </div>
+                    <span id="live-banner-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">En curso</span>
+                </div>
+                <div class="w-full h-1.5 bg-canvas rounded-full overflow-hidden">
+                    <div id="live-banner-progreso" class="h-full bg-emerald-400 transition-all duration-500 rounded-full" style="width: 35%"></div>
+                </div>
+            </div>
 
             <!-- Encabezado Editorial Sobrio -->
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
@@ -283,6 +308,24 @@
             </section>
         </div>
 
+        <!-- ==================== VISTA 1.5: SEGUIMIENTO DE PEDIDOS (TRACKER) ==================== -->
+        <div id="vista-pedidos" class="hidden max-w-3xl mx-auto space-y-6">
+            <div class="flex items-center justify-between">
+                <button onclick="cambiarVista('explorar')" class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    <span>Volver al catálogo</span>
+                </button>
+                <button onclick="cargarDatosNube()" class="text-xs font-medium text-emerald-400 hover:underline">Actualizar estados</button>
+            </div>
+
+            <div>
+                <h2 class="font-serif text-2xl sm:text-3xl text-white">Tus pedidos y servicios</h2>
+                <p class="text-xs text-zinc-400 mt-1">Sigue en tiempo real desde que el local recibe tu orden hasta la entrega.</p>
+            </div>
+
+            <div id="lista-tracker-pedidos" class="space-y-4"></div>
+        </div>
+
         <!-- ==================== VISTA 2: MI TIENDA (VENDEDOR) ==================== -->
         <div id="vista-tienda" class="hidden max-w-4xl mx-auto space-y-6">
             
@@ -308,6 +351,42 @@
                 </button>
             </div>
 
+            <!-- RESUMEN FINANCIERO Y MÉTRICAS DEL NEGOCIO (SOLO VENDEDOR) -->
+            <div id="bloque-metricas-negocio" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-surface p-4 rounded-2xl border hairline">
+                    <span class="text-[11px] font-medium text-zinc-400 block">Ingresos por ventas</span>
+                    <p id="metrica-ingresos" class="text-lg sm:text-xl font-extrabold text-white mt-1">Q 0.00</p>
+                    <span id="metrica-unidades-vendidas" class="text-[11px] text-zinc-500 mt-0.5 block">0 unidades vendidas</span>
+                </div>
+                <div class="bg-surface p-4 rounded-2xl border hairline">
+                    <span class="text-[11px] font-medium text-zinc-400 block">Ganancia neta</span>
+                    <p id="metrica-ganancia" class="text-lg sm:text-xl font-extrabold text-emerald-400 mt-1">Q 0.00</p>
+                    <span id="metrica-margen-promedio" class="text-[11px] text-emerald-400/80 mt-0.5 block">Margen: 0%</span>
+                </div>
+                <div class="bg-surface p-4 rounded-2xl border hairline">
+                    <span class="text-[11px] font-medium text-zinc-400 block">Capital en inventario</span>
+                    <p id="metrica-valor-stock" class="text-lg sm:text-xl font-extrabold text-white mt-1">Q 0.00</p>
+                    <span id="metrica-total-unidades" class="text-[11px] text-zinc-500 mt-0.5 block">0 unidades en stock</span>
+                </div>
+                <div class="bg-surface p-4 rounded-2xl border hairline">
+                    <span class="text-[11px] font-medium text-zinc-400 block">Alertas de stock</span>
+                    <p id="metrica-alertas-stock" class="text-lg sm:text-xl font-extrabold text-amber-400 mt-1">0</p>
+                    <span id="metrica-alertas-sub" class="text-[11px] text-zinc-500 mt-0.5 block">Artículos por reabastecer</span>
+                </div>
+            </div>
+
+            <!-- CENTRO DE DESPACHO / PEDIDOS ENTRANTES DE LA TIENDA -->
+            <div id="bloque-pedidos-tienda" class="hidden bg-surface p-5 sm:p-6 rounded-2xl border hairline space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Logística y pedidos entrantes</h3>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">Actualiza el estado de cada orden para que el cliente vea el progreso en vivo.</p>
+                    </div>
+                    <button onclick="cargarDatosNube()" class="text-xs font-medium text-emerald-400 hover:underline">Refrescar</button>
+                </div>
+                <div id="lista-pedidos-vendedor" class="space-y-3"></div>
+            </div>
+
             <!-- Formulario Publicar Artículo (Solo visible si es vendedor autenticado) -->
             <div id="bloque-publicar-producto" class="hidden bg-surface p-6 sm:p-8 rounded-2xl border hairline space-y-5">
                 <div class="border-b hairline pb-4 flex flex-wrap items-center justify-between gap-2">
@@ -328,21 +407,29 @@
                             <option value="Comida">Cocina & Postres</option>
                             <option value="Servicios">Servicios</option>
                             <option value="Hogar">Hogar</option>
-                            <option value="Ropa">Moda</option>
-                            <option value="Electronicos">Tech</option>
-                            <option value="Juguetes">Niños</option>
+                            <option value="Ropa">Moda & Accesorios</option>
+                            <option value="Electronicos">Tech & Electrónicos</option>
+                            <option value="Juguetes">Niños & Juguetes</option>
                             <option value="Regalos">Regalos / Gratis</option>
                         </select>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div>
-                        <label class="text-xs font-medium text-zinc-400 block mb-1.5">Precio en Quetzales (0 = Gratis) *</label>
+                        <label class="text-xs font-medium text-zinc-400 block mb-1.5">Precio venta (0 = Gratis) *</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-500 text-sm font-semibold">Q</span>
-                            <input type="number" step="0.01" id="prod-precio" placeholder="0.00" class="w-full bg-canvas text-white pl-8 pr-3.5 py-2.5 text-sm rounded-xl border hairline focus:outline-none focus:border-emerald-500">
+                            <input type="number" step="0.01" id="prod-precio" oninput="actualizarCalculoMargenForm()" placeholder="0.00" class="w-full bg-canvas text-white pl-8 pr-3.5 py-2.5 text-sm rounded-xl border hairline focus:outline-none focus:border-emerald-500">
                         </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-zinc-400 block mb-1.5">Costo por unidad (opcional)</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-500 text-sm font-semibold">Q</span>
+                            <input type="number" step="0.01" id="prod-costo" oninput="actualizarCalculoMargenForm()" placeholder="0.00" class="w-full bg-canvas text-white pl-8 pr-3.5 py-2.5 text-sm rounded-xl border hairline focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <span id="preview-margen-unidad" class="text-[10px] text-emerald-400 mt-1 block">Utilidad por unidad: Q 0.00</span>
                     </div>
                     <div>
                         <label class="text-xs font-medium text-zinc-400 block mb-1.5">Disponibilidad</label>
@@ -381,25 +468,34 @@
                     <textarea id="prod-descripcion" rows="2" placeholder="Ingredientes, tiempo estimado de preparación o punto de entrega..." class="w-full bg-canvas text-white px-3.5 py-2.5 text-sm rounded-xl border hairline focus:outline-none focus:border-emerald-500"></textarea>
                 </div>
 
-                <div class="flex justify-end pt-2">
-                    <button onclick="publicarArticuloNuevo()" class="w-full sm:w-auto px-6 py-3 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition">
-                        Publicar artículo
+                <div class="flex justify-end">
+                    <button onclick="publicarArticuloNuevo()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition">
+                        Publicar en el catálogo
                     </button>
                 </div>
             </div>
 
-            <!-- Tabla de Inventario -->
-            <div id="bloque-inventario-tienda" class="hidden bg-surface p-6 rounded-2xl border hairline space-y-4">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-white">Artículos publicados</h3>
+            <!-- Tabla de Inventario y Ganancias por Producto -->
+            <div id="bloque-inventario-tienda" class="hidden bg-surface p-5 sm:p-6 rounded-2xl border hairline space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Control de inventario y rentabilidad</h3>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">Gestiona existencias, costos y registra ventas directas.</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-canvas p-1 rounded-xl border hairline text-[11px]">
+                        <button onclick="filtrarInventarioVendedor('todos')" id="inv-tab-todos" class="px-2.5 py-1 rounded-lg font-semibold bg-elevated text-white">Todos</button>
+                        <button onclick="filtrarInventarioVendedor('bajo')" id="inv-tab-bajo" class="px-2.5 py-1 rounded-lg font-medium text-zinc-400 hover:text-white">Stock bajo</button>
+                        <button onclick="filtrarInventarioVendedor('agotados')" id="inv-tab-agotados" class="px-2.5 py-1 rounded-lg font-medium text-zinc-400 hover:text-white">Agotados</button>
+                    </div>
                 </div>
                 <div class="overflow-x-auto rounded-xl border hairline">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-canvas text-zinc-400 font-semibold border-b hairline">
                             <tr>
                                 <th class="p-3.5">Artículo</th>
-                                <th class="p-3.5">Precio</th>
-                                <th class="p-3.5">Stock</th>
+                                <th class="p-3.5">Precio / Costo</th>
+                                <th class="p-3.5">Existencias</th>
+                                <th class="p-3.5">Vendidos / Ganancia</th>
                                 <th class="p-3.5 text-right">Acciones</th>
                             </tr>
                         </thead>
@@ -411,20 +507,24 @@
     </main>
 
     <!-- ==================== BARRA DE NAVEGACIÓN INFERIOR MÓVIL ==================== -->
-    <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-canvas/95 backdrop-blur-xl border-t hairline px-4 py-2 flex items-center justify-around">
-        <button onclick="cambiarVista('explorar'); cambiarModoExploracion('tiendas')" id="mob-nav-tiendas" class="flex flex-col items-center gap-1 text-[11px] font-semibold text-emerald-400">
+    <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-canvas/95 backdrop-blur-xl border-t hairline px-3 py-2 flex items-center justify-around">
+        <button onclick="cambiarVista('explorar'); cambiarModoExploracion('tiendas')" id="mob-nav-tiendas" class="flex flex-col items-center gap-1 text-[10px] font-semibold text-emerald-400">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>
             <span>Locales</span>
         </button>
-        <button onclick="cambiarVista('explorar'); cambiarModoExploracion('productos')" id="mob-nav-articulos" class="flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-400">
+        <button onclick="cambiarVista('explorar'); cambiarModoExploracion('productos')" id="mob-nav-articulos" class="flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
             <span>Artículos</span>
         </button>
-        <button onclick="cambiarVista('tienda')" id="mob-nav-mitienda" class="flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-400">
+        <button onclick="cambiarVista('pedidos')" id="mob-nav-pedidos" class="relative flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Pedidos</span>
+        </button>
+        <button onclick="cambiarVista('tienda')" id="mob-nav-mitienda" class="flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
             <span>Mi Tienda</span>
         </button>
-        <button onclick="abrirModalAuth('login')" id="mob-nav-cuenta" class="flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-400">
+        <button onclick="abrirModalAuth('login')" id="mob-nav-cuenta" class="flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
             <span>Cuenta</span>
         </button>
@@ -623,21 +723,21 @@
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="text-[11px] text-zinc-400 block mb-1">Especialidad</label>
+                                <label class="text-[11px] text-zinc-400 block mb-1">Categoría principal</label>
                                 <select id="reg-categoria-tienda" class="w-full bg-surface text-white px-3 py-2 text-xs rounded-xl border hairline">
                                     <option value="Comida">Cocina & Postres</option>
                                     <option value="Servicios">Servicios</option>
                                     <option value="Hogar">Hogar</option>
-                                    <option value="Ropa">Moda</option>
-                                    <option value="Varios">Varios</option>
+                                    <option value="Ropa">Moda & Accesorios</option>
+                                    <option value="Varios">Tienda Variada</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="text-[11px] text-zinc-400 block mb-1">Cobertura</label>
+                                <label class="text-[11px] text-zinc-400 block mb-1">Alcance de entrega</label>
                                 <select id="reg-cobertura-tienda" class="w-full bg-surface text-white px-3 py-2 text-xs rounded-xl border hairline">
                                     <option value="Edificio y alrededores">Edificio y alrededores</option>
-                                    <option value="Solo dentro de mi edificio">Solo dentro de mi edificio</option>
-                                    <option value="Envíos a toda la red">Envíos a toda la red</option>
+                                    <option value="Solo en mi edificio">Solo en mi edificio</option>
+                                    <option value="Entrega en garita / domicilio">Garita y domicilio</option>
                                 </select>
                             </div>
                         </div>
@@ -655,6 +755,41 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL EDITAR ARTÍCULO / INVENTARIO ==================== -->
+    <div id="modal-editar-producto" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+        <div class="bg-surface border hairline-strong rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 modal-enter">
+            <div class="flex items-center justify-between border-b hairline pb-3">
+                <h3 class="text-base font-bold text-white">Editar inventario y precios</h3>
+                <button onclick="cerrarModalEditarProducto()" class="text-zinc-400 hover:text-white text-sm">✕</button>
+            </div>
+            <input type="hidden" id="edit-prod-id">
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-medium text-zinc-400 block mb-1">Nombre del artículo</label>
+                    <input type="text" id="edit-prod-nombre" class="w-full bg-canvas text-white px-3 py-2 text-sm rounded-xl border hairline focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-medium text-zinc-400 block mb-1">Precio venta (Q)</label>
+                        <input type="number" step="0.01" id="edit-prod-precio" class="w-full bg-canvas text-white px-3 py-2 text-sm rounded-xl border hairline focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-zinc-400 block mb-1">Costo unitario (Q)</label>
+                        <input type="number" step="0.01" id="edit-prod-costo" class="w-full bg-canvas text-white px-3 py-2 text-sm rounded-xl border hairline focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div id="box-edit-stock">
+                    <label class="text-xs font-medium text-zinc-400 block mb-1">Unidades exactas en stock</label>
+                    <input type="number" min="0" id="edit-prod-stock" class="w-full bg-canvas text-white px-3 py-2 text-sm rounded-xl border hairline focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="cerrarModalEditarProducto()" class="px-4 py-2 rounded-xl text-xs font-medium bg-elevated text-zinc-300">Cancelar</button>
+                <button onclick="guardarEdicionProducto()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950">Guardar cambios</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL DIÁLOGO LIMPIO (SIN ALERT/PROMPT) ==================== -->
     <div id="modal-dialogo" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
         <div class="bg-surface border hairline-strong rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 modal-enter">
@@ -668,7 +803,7 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL PANEL ADMINISTRADOR (DESTACADOS Y MEMBRESÍAS) ==================== -->
+    <!-- ==================== MODAL PANEL ADMINISTRADOR (DESTACADOS, MEMBRESÍAS Y DEPURACIÓN) ==================== -->
     <div id="modal-admin-panel" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-black/85 backdrop-blur-xs overflow-y-auto">
         <div class="bg-surface border hairline-strong rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl my-6 space-y-5 modal-enter">
             <div class="flex items-start justify-between border-b hairline pb-4">
@@ -698,6 +833,16 @@
             </div>
 
             <!-- Seguridad del Administrador -->
+            <div class="bg-canvas p-4 rounded-2xl border hairline space-y-2.5">
+                <h4 class="text-xs font-bold text-zinc-300 uppercase tracking-wider">Cambiar clave maestra de administrador</h4>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="password" id="admin-nueva-clave" placeholder="Nueva clave maestra (mín. 4 caracteres)" class="flex-1 bg-surface text-white px-3 py-2 text-xs rounded-xl border hairline focus:outline-none focus:border-emerald-500">
+                    <button onclick="actualizarClaveAdmin()" class="px-4 py-2 rounded-xl bg-elevated hover:bg-zinc-800 text-zinc-200 border hairline text-xs font-semibold shrink-0">
+                        Actualizar clave
+                    </button>
+                </div>
+            </div>
+
             <!-- Limpieza de Base de Datos por Fecha y Notificación a Tiendas -->
             <div class="bg-canvas p-4 rounded-2xl border hairline space-y-3.5">
                 <div>
@@ -758,7 +903,10 @@
                 const res = await fetch(API_URL, { method: 'GET' });
                 if (!res.ok) throw new Error("Error de red");
                 const data = await res.json();
-                return Array.isArray(data.productos) ? data.productos : [];
+                return {
+                    productos: Array.isArray(data.productos) ? data.productos : [],
+                    pedidos: Array.isArray(data.pedidos) ? data.pedidos : []
+                };
             },
             async mutate(payload) {
                 const res = await fetch(API_URL, {
@@ -789,6 +937,9 @@
                 nombre: "Lasaña Boloñesa Artesanal",
                 descripcion: "Porción individual gratinada con pan de ajo tostado y salsa pomodoro casera.",
                 precio: 55,
+                costoUnitario: 28,
+                unidadesVendidas: 14,
+                gananciaAcumulada: 378,
                 categoria: "Comida",
                 unidadesDisponibles: 8,
                 esIlimitado: false,
@@ -805,6 +956,9 @@
                 nombre: "Box de 4 Cinnamon Rolls",
                 descripcion: "Recién horneados con glaseado suave de queso crema y vainilla natural.",
                 precio: 60,
+                costoUnitario: 25,
+                unidadesVendidas: 9,
+                gananciaAcumulada: 315,
                 categoria: "Comida",
                 unidadesDisponibles: 5,
                 esIlimitado: false,
@@ -821,6 +975,9 @@
                 nombre: "Mantenimiento de Aire Acondicionado",
                 descripcion: "Limpieza profunda, revisión de gas y desinfección para apartamentos.",
                 precio: 225,
+                costoUnitario: 65,
+                unidadesVendidas: 6,
+                gananciaAcumulada: 960,
                 categoria: "Servicios",
                 unidadesDisponibles: 99,
                 esIlimitado: true,
@@ -837,8 +994,11 @@
                 nombre: "Cold Brew Café de Antigua 500ml",
                 descripcion: "Extracción en frío de 18 horas, notas a chocolate oscuro y caramelo.",
                 precio: 32,
+                costoUnitario: 12,
+                unidadesVendidas: 22,
+                gananciaAcumulada: 440,
                 categoria: "Comida",
-                unidadesDisponibles: 12,
+                unidadesDisponibles: 2,
                 esIlimitado: false,
                 estado: "Disponible",
                 imagenUrl: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=600",
@@ -857,8 +1017,10 @@
             busqueda: '',
             vistaActiva: 'explorar',
             modoExploracion: 'tiendas', // 'tiendas' | 'productos'
+            filtroInventarioVendedor: 'todos', // 'todos' | 'bajo' | 'agotados'
             tiendaSeleccionadaKey: null,
             productos: [],
+            pedidos: [],
             usandoDemo: false,
             carrito: JSON.parse(localStorage.getItem('m_vecino_carrito') || '[]'),
             monetization: MarketRepository.getMonetizationConfig()
@@ -917,7 +1079,7 @@
             t.textContent = msg;
             t.classList.remove('hidden');
             clearTimeout(window.toastTimer);
-            window.toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
+            window.toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
         }
 
         function setProgreso(pct) {
@@ -1005,6 +1167,7 @@
         function cambiarVista(vista) {
             state.vistaActiva = vista;
             document.getElementById('vista-explorar').classList.toggle('hidden', vista !== 'explorar');
+            document.getElementById('vista-pedidos').classList.toggle('hidden', vista !== 'pedidos');
             document.getElementById('vista-tienda').classList.toggle('hidden', vista !== 'tienda');
 
             const btnTienda = document.getElementById('btn-nav-tienda');
@@ -1014,24 +1177,40 @@
                     : "hidden sm:inline-flex px-3.5 py-2 rounded-full text-xs font-semibold text-zinc-300 hover:text-white bg-surface hover:bg-elevated border hairline transition";
             }
 
-            // Actualizar navegación móvil inferior
+            const btnPedidos = document.getElementById('btn-nav-pedidos');
+            if (btnPedidos) {
+                btnPedidos.className = vista === 'pedidos'
+                    ? "hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-zinc-950 bg-white transition"
+                    : "hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-zinc-300 hover:text-white bg-surface hover:bg-elevated border hairline transition";
+            }
+
             const mobTiendas = document.getElementById('mob-nav-tiendas');
             const mobArticulos = document.getElementById('mob-nav-articulos');
+            const mobPedidos = document.getElementById('mob-nav-pedidos');
             const mobMiTienda = document.getElementById('mob-nav-mitienda');
             if (mobTiendas && mobArticulos && mobMiTienda) {
                 mobTiendas.className = (vista === 'explorar' && state.modoExploracion === 'tiendas')
-                    ? "flex flex-col items-center gap-1 text-[11px] font-semibold text-emerald-400"
-                    : "flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-400";
+                    ? "flex flex-col items-center gap-1 text-[10px] font-semibold text-emerald-400"
+                    : "flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400";
                 mobArticulos.className = (vista === 'explorar' && state.modoExploracion === 'productos')
-                    ? "flex flex-col items-center gap-1 text-[11px] font-semibold text-emerald-400"
-                    : "flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-400";
+                    ? "flex flex-col items-center gap-1 text-[10px] font-semibold text-emerald-400"
+                    : "flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400";
+                if (mobPedidos) {
+                    mobPedidos.className = vista === 'pedidos'
+                        ? "relative flex flex-col items-center gap-1 text-[10px] font-semibold text-emerald-400"
+                        : "relative flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400";
+                }
                 mobMiTienda.className = vista === 'tienda'
-                    ? "flex flex-col items-center gap-1 text-[11px] font-semibold text-emerald-400"
-                    : "flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-400";
+                    ? "flex flex-col items-center gap-1 text-[10px] font-semibold text-emerald-400"
+                    : "flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400";
             }
 
             if (vista === 'tienda') {
                 renderizarInventarioVendedor();
+                renderizarPedidosVendedor();
+            }
+            if (vista === 'pedidos') {
+                renderizarSeguimientoPedidosCliente();
             }
         }
 
@@ -1077,7 +1256,7 @@
         async function cargarDatosNube() {
             setProgreso(40);
             try {
-                const prods = await MarketRepository.fetchCatalog();
+                const { productos: prods, pedidos: peds } = await MarketRepository.fetchCatalog();
                 if (prods.length > 0) {
                     state.productos = prods;
                     state.usandoDemo = false;
@@ -1085,6 +1264,7 @@
                     state.productos = PRODUCTOS_DEMO;
                     state.usandoDemo = true;
                 }
+                state.pedidos = peds || [];
             } catch (err) {
                 state.productos = PRODUCTOS_DEMO;
                 state.usandoDemo = true;
@@ -1094,6 +1274,8 @@
                 document.getElementById('badge-demo-sutil').classList.toggle('hidden', !state.usandoDemo);
                 renderizarCatalogo();
                 renderizarInventarioVendedor();
+                renderizarPedidosVendedor();
+                renderizarSeguimientoPedidosCliente();
                 actualizarUICarrito();
             }
         }
@@ -1228,7 +1410,8 @@
         }
 
         function crearCardTiendaHTML(t, esCompactoDestacado) {
-            const portada = t.items[0]?.imagenUrl || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600';
+            const itemConFoto = t.items.find(i => i.imagenUrl && String(i.imagenUrl).startsWith('http'));
+            const portada = itemConFoto ? itemConFoto.imagenUrl : 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600';
             const categoriasUnicas = [...new Set(t.items.map(i => i.categoria))].slice(0, 2).join(' • ');
             const badgePlan = t.plan === 'featured'
                 ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Destacado</span>`
@@ -1551,6 +1734,8 @@
             const tiendaSub = document.getElementById('panel-tienda-subtitulo');
             const bloquePub = document.getElementById('bloque-publicar-producto');
             const bloqueInv = document.getElementById('bloque-inventario-tienda');
+            const bloquePedTienda = document.getElementById('bloque-pedidos-tienda');
+            const bloqueMet = document.getElementById('bloque-metricas-negocio');
             const badgePlan = document.getElementById('badge-plan-vendedor');
 
             if (u) {
@@ -1570,11 +1755,15 @@
                     if (u.telefono && !document.getElementById('prod-whatsapp').value) {
                         document.getElementById('prod-whatsapp').value = u.telefono;
                     }
+                    if (bloqueMet) bloqueMet.classList.remove('hidden');
+                    if (bloquePedTienda) bloquePedTienda.classList.remove('hidden');
                     bloquePub.classList.remove('hidden');
                     bloqueInv.classList.remove('hidden');
                 } else {
                     if (tiendaTitulo) tiendaTitulo.textContent = `Hola, ${u.nombre}`;
                     if (tiendaSub) tiendaSub.textContent = "Habilita tu perfil de tienda para publicar artículos en el catálogo.";
+                    if (bloqueMet) bloqueMet.classList.add('hidden');
+                    if (bloquePedTienda) bloquePedTienda.classList.add('hidden');
                     bloquePub.classList.add('hidden');
                     bloqueInv.classList.add('hidden');
                 }
@@ -1584,6 +1773,8 @@
                 subCarrito.textContent = "Inicia sesión para guardar tu dirección";
                 if (tiendaTitulo) tiendaTitulo.textContent = "Tu espacio de ventas";
                 if (tiendaSub) tiendaSub.textContent = "Inicia sesión o crea una cuenta para abrir tu tienda.";
+                if (bloqueMet) bloqueMet.classList.add('hidden');
+                if (bloquePedTienda) bloquePedTienda.classList.add('hidden');
                 bloquePub.classList.add('hidden');
                 bloqueInv.classList.add('hidden');
             }
@@ -1822,11 +2013,21 @@
             mostrarToast("Sesión cerrada");
         }
 
-        // ==================== GESTIÓN DE TIENDA Y PRODUCTOS ====================
+        // ==================== GESTIÓN DE TIENDA, INVENTARIO Y GANANCIAS ====================
 
         function alternarInputUnidades() {
             const tipo = document.getElementById('prod-tipo-cupo').value;
             document.getElementById('contenedor-prod-unidades').classList.toggle('hidden', tipo !== 'limitado');
+        }
+
+        function actualizarCalculoMargenForm() {
+            const precio = parseFloat(document.getElementById('prod-precio').value) || 0;
+            const costo = parseFloat(document.getElementById('prod-costo').value) || 0;
+            const utilidad = precio - costo;
+            const el = document.getElementById('preview-margen-unidad');
+            if (!el) return;
+            el.textContent = `Utilidad por unidad: Q ${utilidad.toFixed(2)}`;
+            el.className = utilidad >= 0 ? "text-[10px] text-emerald-400 mt-1 block" : "text-[10px] text-red-400 mt-1 block";
         }
 
         async function subirImagenAInternet() {
@@ -1836,7 +2037,9 @@
             const hidden = document.getElementById('prod-imagen');
 
             if (!fileInput.files || fileInput.files.length === 0) return;
+
             status.textContent = "Subiendo...";
+            status.className = "text-xs text-amber-400";
             preview.classList.add('hidden');
 
             const fd = new FormData();
@@ -1844,15 +2047,49 @@
 
             try {
                 const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, { method: "POST", body: fd });
-                if (!res.ok) throw new Error();
+                if (!res.ok) throw new Error("Error ImgBB");
                 const json = await res.json();
                 hidden.value = json.data.url;
                 status.textContent = "Imagen lista";
+                status.className = "text-xs text-emerald-400";
                 preview.src = json.data.url;
                 preview.classList.remove('hidden');
-            } catch {
+            } catch (err) {
                 status.textContent = "Error al subir";
+                status.className = "text-xs text-red-400";
             }
+        }
+
+        function compartirProductoEnGrupoWhatsApp({ nombre, categoria, precio, descripcion, tiendaNombre, ubicacionTexto, whatsapp }) {
+            const textoPrecio = parseFloat(precio) === 0 ? "¡GRATIS!" : `Q ${parseFloat(precio).toFixed(2)}`;
+            const urlVitrina = "https://fredorozco.github.io/VentasP11/";
+            const urlContactoWa = `https://wa.me/${whatsapp}`;
+
+            let mensajeCompleto = `*NUEVO PRODUCTO EN EL MARKETPLACE*\n\n`;
+            mensajeCompleto += `*Tienda:* ${tiendaNombre}\n`;
+            mensajeCompleto += `*Producto:* ${nombre}\n`;
+            mensajeCompleto += `*Categoría:* ${categoria}\n`;
+            mensajeCompleto += `*Precio:* ${textoPrecio}\n`;
+            mensajeCompleto += `*Ubicación:* ${ubicacionTexto}\n`;
+            if (descripcion) mensajeCompleto += `*Detalles:* ${descripcion}\n`;
+            mensajeCompleto += `\n*Ver catálogo completo aquí:* ${urlVitrina}\n`;
+            mensajeCompleto += `*Contacto directo:* ${urlContactoWa}`;
+
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(mensajeCompleto)}`, '_blank');
+        }
+
+        function compartirArticuloExistente(id) {
+            const p = state.productos.find(item => String(item.id) === String(id));
+            if (!p) return;
+            compartirProductoEnGrupoWhatsApp({
+                nombre: p.nombre,
+                categoria: p.categoria || 'Comida',
+                precio: p.precio || 0,
+                descripcion: p.descripcion || '',
+                tiendaNombre: p.vendedorNombre || 'Tienda',
+                ubicacionTexto: p.vendedorUbicacion || p.edificio || 'Parque 11',
+                whatsapp: p.whatsapp || ''
+            });
         }
 
         async function publicarArticuloNuevo() {
@@ -1866,6 +2103,7 @@
             const categoria = document.getElementById('prod-categoria').value;
             const precioStr = document.getElementById('prod-precio').value.trim();
             const precio = parseFloat(precioStr) || 0;
+            const costoUnitario = parseFloat(document.getElementById('prod-costo').value) || 0;
             const tipoCupo = document.getElementById('prod-tipo-cupo').value;
             const unidades = tipoCupo === 'ilimitado' ? "ilimitado" : document.getElementById('prod-unidades').value;
             let whatsapp = document.getElementById('prod-whatsapp').value.replace(/[^0-9]/g, '');
@@ -1887,6 +2125,7 @@
                     nombre,
                     descripcion,
                     precio,
+                    costoUnitario,
                     categoria,
                     unidades,
                     imagenUrl,
@@ -1899,7 +2138,6 @@
 
                 mostrarToast("Artículo publicado. Abriendo plantilla para grupo de WhatsApp...");
 
-                // Generar plantilla promocional para compartir en grupo de ventas de WhatsApp
                 compartirProductoEnGrupoWhatsApp({
                     nombre,
                     categoria,
@@ -1912,14 +2150,15 @@
 
                 document.getElementById('prod-nombre').value = '';
                 document.getElementById('prod-precio').value = '';
+                document.getElementById('prod-costo').value = '';
+                actualizarCalculoMargenForm();
                 document.getElementById('prod-descripcion').value = '';
                 document.getElementById('prod-imagen').value = '';
                 document.getElementById('status-carga-imagen').textContent = "Sin archivo";
                 document.getElementById('img-preview').classList.add('hidden');
 
                 await cargarDatosNube();
-                cambiarVista('explorar');
-            } catch {
+            } catch (err) {
                 mostrarToast("Error al publicar.");
             } finally {
                 setProgreso(100);
@@ -1927,40 +2166,17 @@
             }
         }
 
-        function compartirProductoEnGrupoWhatsApp(datos) {
-            const precioNum = parseFloat(datos.precio) || 0;
-            const textoPrecio = precioNum === 0 ? "¡GRATIS!" : `Q ${precioNum.toFixed(2)}`;
-            const urlVitrina = "https://fredorozco.github.io/VentasP11/";
-            const telLimpio = String(datos.whatsapp || '').replace(/[^0-9]/g, '');
-
-            let mensaje = `*NUEVO EN MARKET — ${datos.tiendaNombre}*\n\n`;
-            mensaje += `*Producto:* ${datos.nombre}\n`;
-            mensaje += `*Categoría:* ${datos.categoria}\n`;
-            mensaje += `*Precio:* ${textoPrecio}\n`;
-            mensaje += `*Ubicación:* ${datos.ubicacionTexto}\n`;
-            if (datos.descripcion) {
-                mensaje += `*Detalles:* ${datos.descripcion}\n`;
-            }
-            mensaje += `\n*Ver catálogo completo y pedir aquí:*\n${urlVitrina}`;
-            if (telLimpio) {
-                mensaje += `\n\n*Contacto directo:* https://wa.me/${telLimpio}`;
-            }
-
-            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(mensaje)}`, '_blank');
-        }
-
-        function compartirArticuloExistente(id) {
-            const p = state.productos.find(item => String(item.id) === String(id));
-            if (!p) return;
-            compartirProductoEnGrupoWhatsApp({
-                nombre: p.nombre,
-                categoria: p.categoria,
-                precio: p.precio,
-                descripcion: p.descripcion,
-                tiendaNombre: p.vendedorNombre || 'Tienda',
-                ubicacionTexto: p.vendedorUbicacion || p.edificio || 'Market',
-                whatsapp: p.whatsapp
+        function filtrarInventarioVendedor(filtro) {
+            state.filtroInventarioVendedor = filtro;
+            ['todos', 'bajo', 'agotados'].forEach(f => {
+                const btn = document.getElementById(`inv-tab-${f}`);
+                if (btn) {
+                    btn.className = f === filtro
+                        ? "px-2.5 py-1 rounded-lg font-semibold bg-elevated text-white"
+                        : "px-2.5 py-1 rounded-lg font-medium text-zinc-400 hover:text-white";
+                }
             });
+            renderizarInventarioVendedor();
         }
 
         function renderizarInventarioVendedor() {
@@ -1968,49 +2184,153 @@
             const u = state.usuario;
             if (!tbody || !u || !u.esVendedor) return;
 
-            const mis = state.productos.filter(p =>
+            const misTodos = state.productos.filter(p =>
                 (p.vendedorId && p.vendedorId === u.userId) ||
                 (p.whatsapp && u.telefono && String(p.whatsapp).includes(u.telefono))
             );
 
-            if (mis.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="p-5 text-center text-zinc-500">Aún no has publicado artículos.</td></tr>`;
+            let ingresosTotales = 0;
+            let gananciaTotal = 0;
+            let unidadesVendidasTotales = 0;
+            let valorInventario = 0;
+            let unidadesEnStock = 0;
+            let alertasStockBajo = 0;
+
+            misTodos.forEach(p => {
+                const precio = parseFloat(p.precio) || 0;
+                const costo = parseFloat(p.costoUnitario) || 0;
+                const vendidas = parseInt(p.unidadesVendidas) || 0;
+                const gananciaItem = p.gananciaAcumulada !== undefined && p.gananciaAcumulada !== 0
+                    ? parseFloat(p.gananciaAcumulada)
+                    : (precio - costo) * vendidas;
+
+                ingresosTotales += precio * vendidas;
+                gananciaTotal += gananciaItem;
+                unidadesVendidasTotales += vendidas;
+
+                if (!p.esIlimitado) {
+                    const disp = Math.max(0, parseInt(p.unidadesDisponibles) || 0);
+                    unidadesEnStock += disp;
+                    valorInventario += precio * disp;
+                    if (disp <= 3) alertasStockBajo++;
+                }
+            });
+
+            const margenPct = ingresosTotales > 0 ? Math.round((gananciaTotal / ingresosTotales) * 100) : 0;
+            document.getElementById('metrica-ingresos').textContent = `Q ${ingresosTotales.toFixed(2)}`;
+            document.getElementById('metrica-unidades-vendidas').textContent = `${unidadesVendidasTotales} unidad(es) vendidas`;
+            document.getElementById('metrica-ganancia').textContent = `Q ${gananciaTotal.toFixed(2)}`;
+            document.getElementById('metrica-margen-promedio').textContent = `Margen neto: ${margenPct}%`;
+            document.getElementById('metrica-valor-stock').textContent = `Q ${valorInventario.toFixed(2)}`;
+            document.getElementById('metrica-total-unidades').textContent = `${unidadesEnStock} unidad(es) en existencia`;
+            document.getElementById('metrica-alertas-stock').textContent = alertasStockBajo;
+
+            let filtrados = [...misTodos];
+            if (state.filtroInventarioVendedor === 'bajo') {
+                filtrados = filtrados.filter(p => !p.esIlimitado && (parseInt(p.unidadesDisponibles) || 0) > 0 && (parseInt(p.unidadesDisponibles) || 0) <= 3);
+            } else if (state.filtroInventarioVendedor === 'agotados') {
+                filtrados = filtrados.filter(p => String(p.estado || '').toLowerCase() === 'vendido' || (!p.esIlimitado && (parseInt(p.unidadesDisponibles) || 0) <= 0));
+            }
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-zinc-500">No hay artículos en esta vista.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = mis.map(p => {
-                const stock = p.esIlimitado ? 'Bajo pedido' : `${p.unidadesDisponibles} disp.`;
-                const esVendido = String(p.estado || '').toLowerCase() === 'vendido';
+            tbody.innerHTML = filtrados.map(p => {
+                const precio = parseFloat(p.precio) || 0;
+                const costo = parseFloat(p.costoUnitario) || 0;
+                const vendidas = parseInt(p.unidadesVendidas) || 0;
+                const gananciaItem = p.gananciaAcumulada !== undefined && p.gananciaAcumulada !== 0
+                    ? parseFloat(p.gananciaAcumulada)
+                    : (precio - costo) * vendidas;
+
+                const disp = parseInt(p.unidadesDisponibles) || 0;
+                const esVendido = String(p.estado || '').toLowerCase() === 'vendido' || (!p.esIlimitado && disp <= 0);
+                const stockBajo = !p.esIlimitado && disp > 0 && disp <= 3;
+
+                let badgeExistencia = '';
+                if (p.esIlimitado) {
+                    badgeExistencia = `<span class="text-zinc-400">Bajo pedido</span>`;
+                } else if (esVendido) {
+                    badgeExistencia = `<span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 font-semibold text-[11px]">Agotado (0)</span>`;
+                } else if (stockBajo) {
+                    badgeExistencia = `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-semibold text-[11px]">Quedan ${disp}</span>`;
+                } else {
+                    badgeExistencia = `<span class="text-zinc-200 font-semibold">${disp} unid.</span>`;
+                }
+
                 return `
                     <tr class="hover:bg-white/[0.02] transition">
-                        <td class="p-3.5 font-semibold text-white">${p.nombre}</td>
-                        <td class="p-3.5 text-zinc-300">Q ${parseFloat(p.precio || 0).toFixed(2)}</td>
-                        <td class="p-3.5 text-zinc-400">${esVendido ? 'Agotado' : stock}</td>
-                        <td class="p-3.5 text-right space-x-1.5">
-                            <button onclick="compartirArticuloExistente('${p.id}')" class="px-2.5 py-1 rounded-lg bg-elevated hover:bg-zinc-800 text-emerald-400 border hairline text-[11px] font-medium" title="Compartir en grupo de WhatsApp">Difundir</button>
-                            <button onclick="recargarStock('${p.id}')" class="px-2.5 py-1 rounded-lg bg-elevated hover:bg-zinc-800 text-zinc-200 border hairline text-[11px] font-medium">+ Stock</button>
-                            ${!esVendido ? `<button onclick="marcarVendido('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">Vendido</button>` : ''}
-                            <button onclick="eliminarArticulo('${p.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-[11px] font-medium">Eliminar</button>
+                        <td class="p-3.5">
+                            <p class="font-semibold text-white">${p.nombre}</p>
+                            <span class="text-[10px] text-zinc-500">${p.categoria}</span>
+                        </td>
+                        <td class="p-3.5">
+                            <p class="text-zinc-200 font-semibold">Q ${precio.toFixed(2)}</p>
+                            <span class="text-[10px] text-zinc-500">Costo: Q ${costo.toFixed(2)}</span>
+                        </td>
+                        <td class="p-3.5">${badgeExistencia}</td>
+                        <td class="p-3.5">
+                            <p class="text-emerald-400 font-bold">+ Q ${gananciaItem.toFixed(2)}</p>
+                            <span class="text-[10px] text-zinc-500">${vendidas} vendidas</span>
+                        </td>
+                        <td class="p-3.5 text-right space-x-1">
+                            <button onclick="abrirModalEditarProducto('${p.id}')" class="px-2.5 py-1 rounded-lg bg-elevated hover:bg-zinc-800 text-zinc-200 border hairline text-[11px] font-medium">Editar</button>
+                            <button onclick="marcarVendido('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-[11px] font-semibold">+ Venta</button>
+                            <button onclick="compartirArticuloExistente('${p.id}')" class="px-2.5 py-1 rounded-lg bg-elevated hover:bg-zinc-800 text-zinc-300 border hairline text-[11px] font-medium">Difundir</button>
+                            <button onclick="eliminarArticulo('${p.id}')" class="px-2 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-[11px] font-medium">✕</button>
                         </td>
                     </tr>`;
             }).join('');
         }
 
-        async function recargarStock(id) {
-            const resp = await abrirDialogo({
-                titulo: "Añadir inventario",
-                mensaje: "¿Cuántas unidades adicionales deseas sumar al stock?",
-                conInput: true,
-                valorDefault: "5"
-            });
-            if (resp === null) return;
-            const cant = parseInt(resp);
-            if (isNaN(cant) || cant <= 0) return mostrarToast("Cantidad inválida.");
+        function abrirModalEditarProducto(id) {
+            const p = state.productos.find(item => String(item.id) === String(id));
+            if (!p) return;
+            document.getElementById('edit-prod-id').value = p.id;
+            document.getElementById('edit-prod-nombre').value = p.nombre || '';
+            document.getElementById('edit-prod-precio').value = parseFloat(p.precio) || 0;
+            document.getElementById('edit-prod-costo').value = parseFloat(p.costoUnitario) || 0;
+            const boxStock = document.getElementById('box-edit-stock');
+            if (p.esIlimitado) {
+                boxStock.classList.add('hidden');
+            } else {
+                boxStock.classList.remove('hidden');
+                document.getElementById('edit-prod-stock').value = parseInt(p.unidadesDisponibles) || 0;
+            }
+            document.getElementById('modal-editar-producto').classList.remove('hidden');
+        }
+
+        function cerrarModalEditarProducto() {
+            document.getElementById('modal-editar-producto').classList.add('hidden');
+        }
+
+        async function guardarEdicionProducto() {
+            const id = document.getElementById('edit-prod-id').value;
+            const nombre = document.getElementById('edit-prod-nombre').value.trim();
+            const precio = parseFloat(document.getElementById('edit-prod-precio').value) || 0;
+            const costoUnitario = parseFloat(document.getElementById('edit-prod-costo').value) || 0;
+            const prod = state.productos.find(p => String(p.id) === String(id));
+
+            if (!nombre) return mostrarToast("El nombre no puede estar vacío.");
+
+            const payload = {
+                action: "edit_product",
+                id: String(id),
+                nombre,
+                precio,
+                costoUnitario
+            };
+            if (prod && !prod.esIlimitado) {
+                payload.unidadesDisponibles = Math.max(0, parseInt(document.getElementById('edit-prod-stock').value) || 0);
+            }
 
             setProgreso(45);
             try {
-                await MarketRepository.mutate({ action: "update_stock", id: String(id), unidades: cant });
-                mostrarToast("Stock actualizado");
+                await MarketRepository.mutate(payload);
+                cerrarModalEditarProducto();
+                mostrarToast("Inventario y precios actualizados");
                 await cargarDatosNube();
             } finally {
                 setProgreso(100);
@@ -2026,7 +2346,7 @@
             if (!prod.esIlimitado) {
                 const actual = parseInt(prod.unidadesDisponibles) || 1;
                 const resp = await abrirDialogo({
-                    titulo: "Registrar venta",
+                    titulo: "Registrar venta directa",
                     mensaje: `¿Cuántas unidades se vendieron? (Disponible: ${actual})`,
                     conInput: true,
                     valorDefault: "1"
@@ -2035,17 +2355,21 @@
                 vendidas = parseInt(resp);
                 if (isNaN(vendidas) || vendidas <= 0 || vendidas > actual) return mostrarToast("Cantidad inválida.");
             } else {
-                const ok = await abrirDialogo({
-                    titulo: "Marcar como agotado",
-                    mensaje: "¿Deseas marcar este servicio o artículo como no disponible por el momento?"
+                const resp = await abrirDialogo({
+                    titulo: "Registrar venta directa",
+                    mensaje: "¿Cuántas unidades o servicios vendiste?",
+                    conInput: true,
+                    valorDefault: "1"
                 });
-                if (!ok) return;
+                if (resp === null) return;
+                vendidas = parseInt(resp);
+                if (isNaN(vendidas) || vendidas <= 0) return mostrarToast("Cantidad inválida.");
             }
 
             setProgreso(45);
             try {
                 await MarketRepository.mutate({ action: "sell", id: String(id), cantidadVendida: vendidas });
-                mostrarToast("Venta registrada");
+                mostrarToast("Venta y utilidad registradas");
                 await cargarDatosNube();
             } finally {
                 setProgreso(100);
@@ -2071,7 +2395,169 @@
             }
         }
 
-        // ==================== PANEL DE ADMINISTRADOR (DESTACADOS Y MEMBRESÍAS) ====================
+        // ==================== LOGÍSTICA Y SEGUIMIENTO DE PEDIDOS (ESTILO UBER EATS) ====================
+
+        const ETAPAS_LOGISTICA = [
+            { id: 'Recibido', label: 'Recibido / Agendado', desc: 'Tu orden fue enviada al local.', pct: 25 },
+            { id: 'Preparando', label: 'Preparando / En servicio', desc: 'El negocio está preparando tu pedido o atendiendo.', pct: 55 },
+            { id: 'En camino', label: 'En camino / Listo', desc: 'El repartidor va hacia tu punto de entrega.', pct: 85 },
+            { id: 'Entregado', label: 'Entregado / Completado', desc: 'Orden finalizada con éxito.', pct: 100 }
+        ];
+
+        function obtenerInfoEtapa(estadoRaw) {
+            const est = String(estadoRaw || 'Recibido').toLowerCase();
+            if (est.includes('entregado') || est.includes('completada')) return { idx: 3, ...ETAPAS_LOGISTICA[3] };
+            if (est.includes('camino') || est.includes('listo')) return { idx: 2, ...ETAPAS_LOGISTICA[2] };
+            if (est.includes('preparando') || est.includes('servicio') || est.includes('proceso')) return { idx: 1, ...ETAPAS_LOGISTICA[1] };
+            return { idx: 0, ...ETAPAS_LOGISTICA[0] };
+        }
+
+        function renderizarSeguimientoPedidosCliente() {
+            const u = state.usuario;
+            const cont = document.getElementById('lista-tracker-pedidos');
+            const banner = document.getElementById('banner-pedido-en-curso');
+            const dotNav = document.getElementById('nav-pedidos-activos-dot');
+
+            const misPedidos = u
+                ? state.pedidos.filter(p =>
+                    (p.clienteId && p.clienteId === u.userId) ||
+                    (p.clienteTelefono && u.telefono && String(p.clienteTelefono).includes(u.telefono))
+                )
+                : [];
+
+            const activos = misPedidos.filter(p => obtenerInfoEtapa(p.estado).idx < 3);
+
+            if (dotNav) dotNav.classList.toggle('hidden', activos.length === 0);
+
+            if (banner) {
+                if (activos.length > 0) {
+                    const ultimo = activos[0];
+                    const etapa = obtenerInfoEtapa(ultimo.estado);
+                    banner.classList.remove('hidden');
+                    document.getElementById('live-banner-titulo').textContent = `${ultimo.tiendaNombre} • ${etapa.label}`;
+                    document.getElementById('live-banner-subtitulo').textContent = `${ultimo.detalleItems} (${ultimo.puntoEntrega})`;
+                    document.getElementById('live-banner-badge').textContent = etapa.id;
+                    document.getElementById('live-banner-progreso').style.width = `${etapa.pct}%`;
+                } else {
+                    banner.classList.add('hidden');
+                }
+            }
+
+            if (!cont) return;
+            if (!u) {
+                cont.innerHTML = `<div class="p-8 text-center bg-surface rounded-2xl border hairline text-xs text-zinc-400">Inicia sesión para consultar el estado de tus pedidos.</div>`;
+                return;
+            }
+            if (misPedidos.length === 0) {
+                cont.innerHTML = `<div class="p-10 text-center bg-surface rounded-2xl border hairline border-dashed text-xs text-zinc-500">Aún no has realizado pedidos desde esta cuenta.</div>`;
+                return;
+            }
+
+            cont.innerHTML = misPedidos.map(p => {
+                const etapa = obtenerInfoEtapa(p.estado);
+                const pasosHTML = ETAPAS_LOGISTICA.map((step, i) => {
+                    const completado = i <= etapa.idx;
+                    const actual = i === etapa.idx;
+                    return `
+                        <div class="flex-1 flex flex-col items-center text-center gap-1.5">
+                            <div class="w-full h-1.5 rounded-full ${completado ? 'bg-emerald-400' : 'bg-zinc-800'} transition-all"></div>
+                            <span class="text-[10px] font-semibold ${actual ? 'text-emerald-400' : (completado ? 'text-zinc-300' : 'text-zinc-600')} leading-tight">${step.id}</span>
+                        </div>`;
+                }).join('');
+
+                return `
+                    <article class="bg-surface p-5 rounded-2xl border hairline space-y-4">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] font-mono text-zinc-500">${p.orderId}</span>
+                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${etapa.idx === 3 ? 'bg-zinc-800 text-zinc-300' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'}">${etapa.label}</span>
+                                </div>
+                                <h4 class="font-bold text-base text-white mt-1">${p.tiendaNombre}</h4>
+                                <p class="text-xs text-zinc-400 mt-0.5">${etapa.desc}</p>
+                            </div>
+                            <span class="text-sm font-extrabold text-white">Q ${parseFloat(p.total || 0).toFixed(2)}</span>
+                        </div>
+
+                        <div class="flex items-center gap-2 pt-1">${pasosHTML}</div>
+
+                        <div class="pt-3 border-t hairline flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+                            <span class="truncate max-w-md">${p.detalleItems}</span>
+                            <span>${p.puntoEntrega} • ${p.metodoPago}</span>
+                        </div>
+                    </article>`;
+            }).join('');
+        }
+
+        function renderizarPedidosVendedor() {
+            const u = state.usuario;
+            const cont = document.getElementById('lista-pedidos-vendedor');
+            if (!cont || !u || !u.esVendedor) return;
+
+            const nombreTienda = String(u.nombreTienda || u.nombre || '').toLowerCase().trim();
+            const pedidosLocal = state.pedidos.filter(p => {
+                const t = String(p.tiendaNombre || '').toLowerCase().trim();
+                return t && (t === nombreTienda || t.includes(nombreTienda) || nombreTienda.includes(t));
+            });
+
+            if (pedidosLocal.length === 0) {
+                cont.innerHTML = `<p class="text-xs text-zinc-500 py-4 text-center bg-canvas rounded-xl border hairline">No hay pedidos registrados para tu tienda todavía.</p>`;
+                return;
+            }
+
+            cont.innerHTML = pedidosLocal.slice(0, 15).map(p => {
+                const etapa = obtenerInfoEtapa(p.estado);
+                return `
+                    <div class="bg-canvas p-4 rounded-xl border hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-[11px] font-mono text-zinc-500">${p.orderId}</span>
+                                <span class="text-xs font-bold text-white">${p.clienteNombre}</span>
+                                <span class="text-[11px] text-zinc-400">(${p.direccionEntrega})</span>
+                            </div>
+                            <p class="text-xs text-zinc-300 truncate">${p.detalleItems}</p>
+                            <p class="text-[11px] text-zinc-500">Entrega: ${p.puntoEntrega} • Pago: ${p.metodoPago} • <strong class="text-emerald-400">Q ${parseFloat(p.total || 0).toFixed(2)}</strong></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <select onchange="cambiarEstadoLogisticaPedido('${p.orderId}', this.value)" class="bg-surface text-zinc-100 px-3 py-1.5 rounded-lg border hairline text-xs font-semibold focus:outline-none focus:border-emerald-500">
+                                <option value="Recibido" ${etapa.idx === 0 ? 'selected' : ''}>1. Recibido / Agendado</option>
+                                <option value="Preparando" ${etapa.idx === 1 ? 'selected' : ''}>2. Preparando / En servicio</option>
+                                <option value="En camino" ${etapa.idx === 2 ? 'selected' : ''}>3. En camino / Listo</option>
+                                <option value="Entregado" ${etapa.idx === 3 ? 'selected' : ''}>4. Entregado / Completado</option>
+                            </select>
+                            ${p.clienteTelefono ? `<button onclick="avisarCambioEstadoWhatsApp('${p.clienteTelefono}', '${p.clienteNombre.replace(/'/g, "\\'")}', '${p.orderId}', '${p.estado}')" class="px-2.5 py-1.5 rounded-lg bg-elevated hover:bg-zinc-800 text-emerald-400 border hairline text-[11px] font-semibold">Notificar WA</button>` : ''}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function cambiarEstadoLogisticaPedido(orderId, nuevoEstado) {
+            setProgreso(45);
+            try {
+                await MarketRepository.mutate({
+                    action: "update_order_status",
+                    orderId: String(orderId),
+                    estado: nuevoEstado
+                });
+                mostrarToast(`Estado actualizado a: ${nuevoEstado}`);
+                await cargarDatosNube();
+            } catch (err) {
+                mostrarToast("Error al actualizar el estado del pedido.");
+            } finally {
+                setProgreso(100);
+                setTimeout(() => setProgreso(0), 500);
+            }
+        }
+
+        function avisarCambioEstadoWhatsApp(telefono, clienteNombre, orderId, estadoActual) {
+            const tel = String(telefono || '').replace(/[^0-9]/g, '');
+            if (!tel) return;
+            const info = obtenerInfoEtapa(estadoActual);
+            const msg = `Hola *${clienteNombre}*, actualización de tu pedido *${orderId}*:\n\nEstado actual: *${info.label}*\n${info.desc}`;
+            window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // ==================== PANEL DE ADMINISTRADOR (DESTACADOS, MEMBRESÍAS Y DEPURACIÓN) ====================
 
         async function abrirModalAdmin() {
             const pass = await abrirDialogo({
@@ -2111,7 +2597,6 @@
             const soloVendidos = document.getElementById('admin-clean-solo-vendidos').checked;
             const limpiarPedidos = document.getElementById('admin-clean-pedidos').checked;
 
-            // Recopilar claves/teléfonos/nombres de tiendas protegidas (mantenerDatos activo o plan de pago)
             const tiendasProtegidas = [];
             const cfg = state.monetization.tiendasConfig || {};
             Object.entries(cfg).forEach(([key, val]) => {
@@ -2190,7 +2675,6 @@
                 state.monetization.tiendasConfig[tiendaKey] = { plan: 'free', destacado: false, mantenerDatos: false };
             }
             state.monetization.tiendasConfig[tiendaKey][campo] = valor;
-            // Si sube a Plan Pro o Featured, activar retención de datos automáticamente
             if (campo === 'plan' && (valor === 'pro' || valor === 'featured')) {
                 state.monetization.tiendasConfig[tiendaKey].mantenerDatos = true;
             }
@@ -2258,7 +2742,6 @@
                     </div>`;
             }).join('');
 
-            // Renderizar tiendas no protegidas para enviarles aviso preventivo por WhatsApp
             const tiendasNoProtegidas = lista.filter(t => {
                 const cfg = obtenerConfigTienda(t.key);
                 return !(cfg.mantenerDatos || cfg.plan === 'pro' || cfg.plan === 'featured');
