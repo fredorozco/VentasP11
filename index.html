@@ -56,7 +56,6 @@
         .modal-enter {
             animation: fadeUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
-        /* Ajuste seguro para áreas táctiles y evitar desbordamiento horizontal en móvil */
         html, body {
             max-width: 100%;
             overflow-x: hidden;
@@ -725,11 +724,6 @@
         const IMGBB_KEY = "bdf75ed1336cd995d0426871a60a1185";
         const CLAVE_ADMIN_DEFAULT = "fred3769";
 
-        /**
-         * MarketRepository: Capa desacoplada de persistencia.
-         * Hoy se conecta a Google Apps Script + LocalStorage para metadatos de monetización;
-         * al migrar a Supabase, Firebase o PostgreSQL, basta con reemplazar los métodos de este objeto.
-         */
         const MarketRepository = {
             async fetchCatalog() {
                 const res = await fetch(API_URL, { method: 'GET' });
@@ -758,8 +752,104 @@
                 localStorage.setItem('m_admin_master_key', newKey);
             }
         };
-// ... existing code ... -->
-            // Cerrar popover edificio al hacer clic fuera
+
+        // Datos de respaldo para vista previa si la base aún no tiene registros
+        const PRODUCTOS_DEMO = [
+            {
+                id: "demo-1",
+                nombre: "Lasaña Boloñesa Artesanal",
+                descripcion: "Porción individual gratinada con pan de ajo tostado y salsa pomodoro casera.",
+                precio: 55,
+                categoria: "Comida",
+                unidadesDisponibles: 8,
+                esIlimitado: false,
+                estado: "Disponible",
+                imagenUrl: "https://images.unsplash.com/photo-1574894709920-11b28e7367e3?w=600",
+                vendedorId: "demo-v1",
+                vendedorNombre: "Cocina 502",
+                edificio: "Parque 11",
+                vendedorUbicacion: "Parque 11 • Torre A 502",
+                whatsapp: "50255551234"
+            },
+            {
+                id: "demo-2",
+                nombre: "Box de 4 Cinnamon Rolls",
+                descripcion: "Recién horneados con glaseado suave de queso crema y vainilla natural.",
+                precio: 60,
+                categoria: "Comida",
+                unidadesDisponibles: 5,
+                esIlimitado: false,
+                estado: "Disponible",
+                imagenUrl: "https://images.unsplash.com/photo-1509365465985-25d11c17e812?w=600",
+                vendedorId: "demo-v2",
+                vendedorNombre: "Atelier Dulce",
+                edificio: "Parque 10",
+                vendedorUbicacion: "Parque 10 • Torre B 304",
+                whatsapp: "50255551235"
+            },
+            {
+                id: "demo-3",
+                nombre: "Mantenimiento de Aire Acondicionado",
+                descripcion: "Limpieza profunda, revisión de gas y desinfección para apartamentos.",
+                precio: 225,
+                categoria: "Servicios",
+                unidadesDisponibles: 99,
+                esIlimitado: true,
+                estado: "Disponible",
+                imagenUrl: "https://images.unsplash.com/photo-1581092921461-eab62e97a780?w=600",
+                vendedorId: "demo-v3",
+                vendedorNombre: "ClimaTech Express",
+                edificio: "Parque 14",
+                vendedorUbicacion: "Parque 14 • Cobertura total",
+                whatsapp: "50255551236"
+            },
+            {
+                id: "demo-4",
+                nombre: "Cold Brew Café de Antigua 500ml",
+                descripcion: "Extracción en frío de 18 horas, notas a chocolate oscuro y caramelo.",
+                precio: 32,
+                categoria: "Comida",
+                unidadesDisponibles: 12,
+                esIlimitado: false,
+                estado: "Disponible",
+                imagenUrl: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=600",
+                vendedorId: "demo-v1",
+                vendedorNombre: "Cocina 502",
+                edificio: "Parque 11",
+                vendedorUbicacion: "Parque 11 • Torre A 502",
+                whatsapp: "50255551234"
+            }
+        ];
+
+        let state = {
+            usuario: JSON.parse(localStorage.getItem('m_p11_usuario') || 'null'),
+            edificioActivo: localStorage.getItem('m_edificio_activo') || 'Todos',
+            categoriaActiva: 'Todos',
+            busqueda: '',
+            vistaActiva: 'explorar',
+            modoExploracion: 'tiendas', // 'tiendas' | 'productos'
+            tiendaSeleccionadaKey: null,
+            productos: [],
+            usandoDemo: false,
+            carrito: JSON.parse(localStorage.getItem('m_vecino_carrito') || '[]'),
+            monetization: MarketRepository.getMonetizationConfig()
+        };
+
+        let dialogoResolver = null;
+
+        window.onload = function() {
+            if (state.usuario && state.usuario.edificio && state.edificioActivo === 'Todos') {
+                state.edificioActivo = state.usuario.edificio;
+            }
+            actualizarUIEdificio();
+            actualizarUIUsuario();
+            actualizarUICarrito();
+            cargarDatosNube();
+
+            if (!state.usuario) {
+                abrirModalAuth('login', true);
+            }
+
             document.addEventListener('click', (e) => {
                 const pop = document.getElementById('popover-edificio');
                 const btn = document.getElementById('btn-selector-edificio');
@@ -768,7 +858,6 @@
                 }
             });
 
-            // Atajo de teclado oculto para abrir Admin (Ctrl + Shift + A)
             document.addEventListener('keydown', (e) => {
                 if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
                     e.preventDefault();
@@ -777,7 +866,7 @@
             });
         };
 
-        // Contador de toques secretos sobre el logo "Market" (5 toques en menos de 2.5s)
+        // Acceso oculto de administrador (5 toques en el logo en menos de 2.5s)
         let toquesLogoCount = 0;
         let toquesLogoTimer = null;
         function manejarClickLogoSecreto() {
@@ -793,7 +882,686 @@
                 toquesLogoCount = 0;
             }, 2500);
         }
-// ... existing code ... -->
+
+        function mostrarToast(msg) {
+            const t = document.getElementById('toast-notificacion');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        function setProgreso(pct) {
+            const b = document.getElementById('loading-bar');
+            if (b) b.style.width = `${pct}%`;
+        }
+
+        function abrirDialogo({ titulo, mensaje, conInput = false, valorDefault = "" }) {
+            return new Promise((resolve) => {
+                dialogoResolver = resolve;
+                document.getElementById('dialogo-titulo').textContent = titulo;
+                document.getElementById('dialogo-mensaje').textContent = mensaje;
+                const inp = document.getElementById('dialogo-input');
+                if (conInput) {
+                    inp.classList.remove('hidden');
+                    inp.value = valorDefault;
+                    setTimeout(() => inp.focus(), 50);
+                } else {
+                    inp.classList.add('hidden');
+                }
+                document.getElementById('modal-dialogo').classList.remove('hidden');
+            });
+        }
+
+        function cerrarDialogo(valor) {
+            document.getElementById('modal-dialogo').classList.add('hidden');
+            if (dialogoResolver) {
+                dialogoResolver(valor);
+                dialogoResolver = null;
+            }
+        }
+
+        function confirmarDialogo() {
+            const inp = document.getElementById('dialogo-input');
+            const val = inp.classList.contains('hidden') ? true : inp.value;
+            cerrarDialogo(val);
+        }
+
+        // ==================== SELECTOR DE EDIFICIO ====================
+
+        function togglePopoverEdificio() {
+            document.getElementById('popover-edificio').classList.toggle('hidden');
+        }
+
+        function seleccionarEdificioActivo(edificio) {
+            state.edificioActivo = edificio;
+            state.tiendaSeleccionadaKey = null;
+            localStorage.setItem('m_edificio_activo', edificio);
+            document.getElementById('popover-edificio').classList.add('hidden');
+            actualizarUIEdificio();
+            renderizarCatalogo();
+        }
+
+        function aplicarEdificioLibre() {
+            const val = document.getElementById('input-edificio-libre').value.trim();
+            if (!val) return;
+            document.getElementById('input-edificio-libre').value = '';
+            seleccionarEdificioActivo(val);
+        }
+
+        function actualizarUIEdificio() {
+            const label = state.edificioActivo === 'Todos' ? 'Todos los edificios' : state.edificioActivo;
+            document.getElementById('nav-edificio-actual').textContent = label;
+
+            const sub = document.getElementById('subtitulo-contexto-ubicacion');
+            sub.textContent = state.edificioActivo === 'Todos'
+                ? 'Comercio local y entregas directas'
+                : `Mostrando tiendas y entregas en ${state.edificioActivo}`;
+
+            document.querySelectorAll('.opcion-edificio').forEach(btn => {
+                const ed = btn.getAttribute('data-ed');
+                const check = btn.querySelector('.check-icon');
+                if (ed === state.edificioActivo) {
+                    btn.className = "opcion-edificio w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-white bg-white/5 transition";
+                    if (check) check.classList.remove('hidden');
+                } else {
+                    btn.className = "opcion-edificio w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition";
+                    if (check) check.classList.add('hidden');
+                }
+            });
+        }
+
+        // ==================== NAVEGACIÓN Y BÚSQUEDA ====================
+
+        function cambiarVista(vista) {
+            state.vistaActiva = vista;
+            document.getElementById('vista-explorar').classList.toggle('hidden', vista !== 'explorar');
+            document.getElementById('vista-tienda').classList.toggle('hidden', vista !== 'tienda');
+
+            const btnTienda = document.getElementById('btn-nav-tienda');
+            if (btnTienda) {
+                btnTienda.className = vista === 'tienda'
+                    ? "hidden sm:inline-flex px-3.5 py-2 rounded-full text-xs font-semibold text-zinc-950 bg-white transition"
+                    : "hidden sm:inline-flex px-3.5 py-2 rounded-full text-xs font-semibold text-zinc-300 hover:text-white bg-surface hover:bg-elevated border hairline transition";
+            }
+
+            // Actualizar navegación móvil inferior
+            const mobTiendas = document.getElementById('mob-nav-tiendas');
+            const mobArticulos = document.getElementById('mob-nav-articulos');
+            const mobMiTienda = document.getElementById('mob-nav-mitienda');
+            if (mobTiendas && mobArticulos && mobMiTienda) {
+                mobTiendas.className = (vista === 'explorar' && state.modoExploracion === 'tiendas')
+                    ? "flex flex-col items-center gap-1 text-[11px] font-semibold text-emerald-400"
+                    : "flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-400";
+                mobArticulos.className = (vista === 'explorar' && state.modoExploracion === 'productos')
+                    ? "flex flex-col items-center gap-1 text-[11px] font-semibold text-emerald-400"
+                    : "flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-400";
+                mobMiTienda.className = vista === 'tienda'
+                    ? "flex flex-col items-center gap-1 text-[11px] font-semibold text-emerald-400"
+                    : "flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-400";
+            }
+
+            if (vista === 'tienda') {
+                renderizarInventarioVendedor();
+            }
+        }
+
+        function cambiarModoExploracion(modo) {
+            state.modoExploracion = modo;
+            state.tiendaSeleccionadaKey = null;
+            const tabT = document.getElementById('tab-exp-tiendas');
+            const tabP = document.getElementById('tab-exp-productos');
+            if (modo === 'tiendas') {
+                tabT.className = "px-3.5 py-1.5 rounded-full font-semibold bg-white text-zinc-950 transition";
+                tabP.className = "px-3.5 py-1.5 rounded-full font-medium text-zinc-400 hover:text-white transition";
+            } else {
+                tabP.className = "px-3.5 py-1.5 rounded-full font-semibold bg-white text-zinc-950 transition";
+                tabT.className = "px-3.5 py-1.5 rounded-full font-medium text-zinc-400 hover:text-white transition";
+            }
+            cambiarVista('explorar');
+            renderizarCatalogo();
+        }
+
+        function sincronizarBuscador(texto) {
+            state.busqueda = texto.toLowerCase().trim();
+            const d = document.getElementById('buscador-desktop');
+            const m = document.getElementById('buscador-mobile');
+            if (d && d.value !== texto) d.value = texto;
+            if (m && m.value !== texto) m.value = texto;
+            renderizarCatalogo();
+        }
+
+        function filtrarCategoria(cat) {
+            state.categoriaActiva = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                if (btn.id === `cat-${cat}`) {
+                    btn.className = "cat-pill shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold bg-white text-zinc-950 transition";
+                } else {
+                    btn.className = "cat-pill shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-medium bg-surface text-zinc-400 hover:text-white border hairline transition";
+                }
+            });
+            renderizarCatalogo();
+        }
+
+        // ==================== CARGA DE DATOS ====================
+
+        async function cargarDatosNube() {
+            setProgreso(40);
+            try {
+                const prods = await MarketRepository.fetchCatalog();
+                if (prods.length > 0) {
+                    state.productos = prods;
+                    state.usandoDemo = false;
+                } else {
+                    state.productos = PRODUCTOS_DEMO;
+                    state.usandoDemo = true;
+                }
+            } catch (err) {
+                state.productos = PRODUCTOS_DEMO;
+                state.usandoDemo = true;
+            } finally {
+                setProgreso(100);
+                setTimeout(() => setProgreso(0), 500);
+                document.getElementById('badge-demo-sutil').classList.toggle('hidden', !state.usandoDemo);
+                renderizarCatalogo();
+                renderizarInventarioVendedor();
+                actualizarUICarrito();
+            }
+        }
+
+        // ==================== RENDERIZADO DE TIENDAS, DESTACADOS Y PRODUCTOS ====================
+
+        function obtenerKeyTienda(p) {
+            return String(p.vendedorId || p.vendedorNombre || p.whatsapp || 'local').trim();
+        }
+
+        function obtenerConfigTienda(key) {
+            const cfg = state.monetization.tiendasConfig || {};
+            return cfg[key] || { plan: 'free', destacado: false };
+        }
+
+        function renderizarCatalogo() {
+            const gridDestacados = document.getElementById('grid-destacados');
+            const secDestacados = document.getElementById('seccion-destacados-admin');
+            const bloqueDir = document.getElementById('bloque-directorio-tiendas');
+            const gridDir = document.getElementById('grid-tiendas-directorio');
+            const bloqueDetalle = document.getElementById('bloque-detalle-tienda');
+            const gridDetalle = document.getElementById('grid-productos-tienda');
+            const bloqueTodos = document.getElementById('bloque-todos-productos');
+            const gridTodos = document.getElementById('grid-productos');
+
+            let lista = [...state.productos];
+
+            if (state.edificioActivo !== 'Todos') {
+                const ed = state.edificioActivo.toLowerCase();
+                lista = lista.filter(p =>
+                    String(p.edificio || '').toLowerCase().includes(ed) ||
+                    String(p.vendedorUbicacion || '').toLowerCase().includes(ed)
+                );
+            }
+
+            if (state.categoriaActiva !== 'Todos') {
+                lista = lista.filter(p => p.categoria === state.categoriaActiva);
+            }
+
+            if (state.busqueda) {
+                lista = lista.filter(p =>
+                    String(p.nombre || '').toLowerCase().includes(state.busqueda) ||
+                    String(p.descripcion || '').toLowerCase().includes(state.busqueda) ||
+                    String(p.vendedorNombre || '').toLowerCase().includes(state.busqueda) ||
+                    String(p.vendedorUbicacion || '').toLowerCase().includes(state.busqueda)
+                );
+            }
+
+            // Agrupar productos por tienda
+            const tiendasMap = {};
+            lista.forEach(p => {
+                const key = obtenerKeyTienda(p);
+                const meta = obtenerConfigTienda(key);
+                if (!tiendasMap[key]) {
+                    tiendasMap[key] = {
+                        key,
+                        nombre: String(p.vendedorNombre || 'Comercio Local'),
+                        ubicacion: String(p.vendedorUbicacion || p.edificio || 'Red local'),
+                        edificio: String(p.edificio || ''),
+                        whatsapp: String(p.whatsapp || ''),
+                        plan: meta.plan || 'free',
+                        destacado: Boolean(meta.destacado),
+                        items: []
+                    };
+                }
+                tiendasMap[key].items.push(p);
+            });
+
+            // Ordenar tiendas según visibilidad/membresía (featured > pro > free)
+            const pesoPlan = { featured: 3, pro: 2, free: 1 };
+            const listaTiendas = Object.values(tiendasMap).sort((a, b) => {
+                if (a.destacado !== b.destacado) return a.destacado ? -1 : 1;
+                return (pesoPlan[b.plan] || 1) - (pesoPlan[a.plan] || 1);
+            });
+
+            // Bloque Destacados (solo si el administrador activó la condición)
+            const tiendasDestacadas = listaTiendas.filter(t => t.destacado);
+            if (state.monetization.mostrarDestacados && tiendasDestacadas.length > 0 && !state.tiendaSeleccionadaKey) {
+                secDestacados.classList.remove('hidden');
+                gridDestacados.innerHTML = tiendasDestacadas.map(t => crearCardTiendaHTML(t, true)).join('');
+            } else {
+                secDestacados.classList.add('hidden');
+            }
+
+            // Renderizar según vista activa
+            if (state.tiendaSeleccionadaKey && tiendasMap[state.tiendaSeleccionadaKey]) {
+                const tienda = tiendasMap[state.tiendaSeleccionadaKey];
+                bloqueDir.classList.add('hidden');
+                bloqueTodos.classList.add('hidden');
+                bloqueDetalle.classList.remove('hidden');
+
+                document.getElementById('detalle-tienda-nombre').textContent = tienda.nombre;
+                document.getElementById('detalle-tienda-meta').textContent = `${tienda.ubicacion} • ${tienda.items.length} artículo(s)`;
+                document.getElementById('detalle-tienda-badge').classList.toggle('hidden', !tienda.destacado);
+                document.getElementById('contador-productos').textContent = `${tienda.items.length} artículos en este local`;
+
+                gridDetalle.innerHTML = tienda.items.map(p => crearCardProducto(p)).join('');
+                return;
+            }
+
+            bloqueDetalle.classList.add('hidden');
+
+            if (state.modoExploracion === 'tiendas') {
+                bloqueDir.classList.remove('hidden');
+                bloqueTodos.classList.add('hidden');
+                document.getElementById('contador-productos').textContent = `${listaTiendas.length} local(es)`;
+
+                if (listaTiendas.length === 0) {
+                    gridDir.innerHTML = `
+                        <div class="col-span-full py-16 text-center bg-surface/50 rounded-3xl border hairline border-dashed">
+                            <p class="text-sm font-medium text-zinc-400">No hay locales disponibles con este filtro.</p>
+                            <button onclick="seleccionarEdificioActivo('Todos'); filtrarCategoria('Todos');" class="mt-3 text-xs font-semibold text-emerald-400 hover:underline">Ver toda la red</button>
+                        </div>`;
+                } else {
+                    gridDir.innerHTML = listaTiendas.map(t => crearCardTiendaHTML(t, false)).join('');
+                }
+            } else {
+                bloqueDir.classList.add('hidden');
+                bloqueTodos.classList.remove('hidden');
+                document.getElementById('contador-productos').textContent = `${lista.length} artículo(s)`;
+
+                if (lista.length === 0) {
+                    gridTodos.innerHTML = `
+                        <div class="col-span-full py-16 text-center bg-surface/50 rounded-3xl border hairline border-dashed">
+                            <p class="text-sm font-medium text-zinc-400">No encontramos artículos con estos filtros.</p>
+                            <button onclick="seleccionarEdificioActivo('Todos'); filtrarCategoria('Todos');" class="mt-3 text-xs font-semibold text-emerald-400 hover:underline">Restablecer filtros</button>
+                        </div>`;
+                } else {
+                    gridTodos.innerHTML = lista.map(p => crearCardProducto(p)).join('');
+                }
+            }
+        }
+
+        function crearCardTiendaHTML(t, esCompactoDestacado) {
+            const portada = t.items[0]?.imagenUrl || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600';
+            const categoriasUnicas = [...new Set(t.items.map(i => i.categoria))].slice(0, 2).join(' • ');
+            const badgePlan = t.plan === 'featured'
+                ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Destacado</span>`
+                : (t.plan === 'pro'
+                    ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Verificado</span>`
+                    : '');
+
+            return `
+                <article onclick="entrarATienda('${t.key}')" class="cursor-pointer bg-surface hover:bg-elevated/60 rounded-2xl overflow-hidden border hairline hover:hairline-strong transition-all duration-300 group flex flex-col justify-between">
+                    <div class="relative h-36 sm:h-40 bg-canvas overflow-hidden">
+                        <img src="${portada}" alt="${t.nombre}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.src='https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600'">
+                        <div class="absolute inset-0 bg-gradient-to-t from-canvas/90 via-canvas/20 to-transparent"></div>
+                        <div class="absolute top-3 right-3 flex items-center gap-1.5">
+                            ${badgePlan}
+                        </div>
+                        <div class="absolute bottom-3 left-3.5 right-3.5">
+                            <h4 class="font-bold text-base text-white truncate">${t.nombre}</h4>
+                            <p class="text-[11px] text-zinc-300 truncate">${t.ubicacion}</p>
+                        </div>
+                    </div>
+                    <div class="px-3.5 py-2.5 flex items-center justify-between text-[11px] text-zinc-400 border-t hairline">
+                        <span>${categoriasUnicas || 'Catálogo local'}</span>
+                        <span class="font-semibold text-emerald-400 group-hover:translate-x-0.5 transition">Ver menú (${t.items.length}) →</span>
+                    </div>
+                </article>`;
+        }
+
+        function entrarATienda(key) {
+            state.tiendaSeleccionadaKey = key;
+            renderizarCatalogo();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function salirDeTienda() {
+            state.tiendaSeleccionadaKey = null;
+            renderizarCatalogo();
+        }
+
+        function crearCardProducto(p) {
+            const titulo = String(p.nombre || 'Artículo');
+            const desc = String(p.descripcion || 'Disponible para entrega.');
+            const precio = parseFloat(p.precio) || 0;
+            const stock = p.unidadesDisponibles !== undefined ? parseInt(p.unidadesDisponibles) : 1;
+            const img = p.imagenUrl || 'https://images.unsplash.com/photo-1546213290-e1b492ab3eee?w=600';
+            const estado = String(p.estado || '').toLowerCase();
+            const ubicacion = String(p.vendedorUbicacion || p.edificio || 'Local');
+            const vendedor = String(p.vendedorNombre || 'Tienda');
+            const agotado = estado === 'vendido' || (!p.esIlimitado && stock <= 0);
+
+            const enBolsa = state.carrito.find(i => i.id === String(p.id));
+            const qty = enBolsa ? enBolsa.cantidad : 0;
+
+            const badgePrecio = precio === 0
+                ? `<span class="bg-emerald-500 text-zinc-950 text-xs font-bold px-2.5 py-1 rounded-lg">Gratis</span>`
+                : `<span class="bg-canvas/90 backdrop-blur-md text-white border hairline-strong text-xs font-bold px-2.5 py-1 rounded-lg">Q ${precio.toFixed(2)}</span>`;
+
+            let accionHTML = '';
+            if (agotado) {
+                accionHTML = `<span class="text-[11px] font-semibold text-zinc-500 px-3 py-1.5 rounded-xl bg-canvas border hairline">Agotado</span>`;
+            } else if (qty > 0) {
+                accionHTML = `
+                    <div class="flex items-center gap-2 bg-emerald-500 text-zinc-950 rounded-xl px-2 py-1 font-bold text-xs">
+                        <button onclick="cambiarCantidadBolsa('${p.id}', -1)" class="w-6 h-6 flex items-center justify-center hover:bg-emerald-400 rounded-lg transition">−</button>
+                        <span class="min-w-[14px] text-center">${qty}</span>
+                        <button onclick="cambiarCantidadBolsa('${p.id}', 1)" class="w-6 h-6 flex items-center justify-center hover:bg-emerald-400 rounded-lg transition">+</button>
+                    </div>`;
+            } else {
+                accionHTML = `
+                    <button onclick="agregarABolsa('${p.id}')" class="px-3.5 py-2 rounded-xl bg-elevated hover:bg-white text-zinc-200 hover:text-zinc-950 text-xs font-semibold border hairline transition">
+                        Agregar
+                    </button>`;
+            }
+
+            return `
+                <article class="bg-surface hover:bg-elevated/50 rounded-2xl overflow-hidden border hairline hover:hairline-strong transition-all duration-300 flex flex-col justify-between group ${agotado ? 'opacity-50' : ''}">
+                    <div>
+                        <div class="relative aspect-[16/10] bg-canvas overflow-hidden">
+                            <img src="${img}" alt="${titulo}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.src='https://images.unsplash.com/photo-1546213290-e1b492ab3eee?w=600'">
+                            <div class="absolute top-3 right-3">${badgePrecio}</div>
+                        </div>
+                        <div class="p-4">
+                            <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-500 mb-1">
+                                <span class="font-semibold text-emerald-400 truncate">${vendedor}</span>
+                                <span class="truncate">${ubicacion}</span>
+                            </div>
+                            <h4 class="font-bold text-sm sm:text-base text-white leading-snug line-clamp-1 mb-1.5">${titulo}</h4>
+                            <p class="text-xs text-zinc-400 line-clamp-2 leading-relaxed">${desc}</p>
+                        </div>
+                    </div>
+                    <div class="px-4 py-3 border-t hairline flex items-center justify-between">
+                        <span class="text-[11px] text-zinc-500">${p.esIlimitado ? 'Bajo pedido' : (stock > 0 ? `${stock} disponibles` : 'Sin stock')}</span>
+                        ${accionHTML}
+                    </div>
+                </article>`;
+        }
+
+        // ==================== BOLSA / CARRITO Y CHECKOUT ====================
+
+        function guardarBolsaLocal() {
+            localStorage.setItem('m_vecino_carrito', JSON.stringify(state.carrito));
+            actualizarUICarrito();
+            renderizarCatalogo();
+        }
+
+        function agregarABolsa(id) {
+            const p = state.productos.find(item => String(item.id) === String(id));
+            if (!p) return;
+
+            const maxStock = p.esIlimitado ? 999 : (parseInt(p.unidadesDisponibles) || 1);
+            const existente = state.carrito.find(i => i.id === String(p.id));
+
+            if (existente) {
+                if (existente.cantidad + 1 > maxStock) {
+                    mostrarToast(`Máximo ${maxStock} unidades disponibles.`);
+                    return;
+                }
+                existente.cantidad += 1;
+            } else {
+                state.carrito.push({
+                    id: String(p.id),
+                    nombre: p.nombre,
+                    precio: parseFloat(p.precio) || 0,
+                    whatsapp: p.whatsapp || '',
+                    vendedorNombre: p.vendedorNombre || 'Tienda',
+                    vendedorUbicacion: p.vendedorUbicacion || p.edificio || 'Red local',
+                    cantidad: 1,
+                    nota: ''
+                });
+            }
+
+            mostrarToast(`Agregado: ${p.nombre}`);
+            guardarBolsaLocal();
+        }
+
+        function cambiarCantidadBolsa(id, delta) {
+            const idx = state.carrito.findIndex(i => i.id === String(id));
+            if (idx === -1) return;
+
+            const orig = state.productos.find(p => String(p.id) === String(id));
+            const maxStock = orig && !orig.esIlimitado ? (parseInt(orig.unidadesDisponibles) || 1) : 999;
+
+            const nueva = state.carrito[idx].cantidad + delta;
+            if (nueva <= 0) {
+                state.carrito.splice(idx, 1);
+            } else if (nueva > maxStock) {
+                mostrarToast(`Máximo disponible: ${maxStock}`);
+                return;
+            } else {
+                state.carrito[idx].cantidad = nueva;
+            }
+            guardarBolsaLocal();
+        }
+
+        function actualizarNotaItem(id, val) {
+            const item = state.carrito.find(i => i.id === String(id));
+            if (item) {
+                item.nota = val;
+                localStorage.setItem('m_vecino_carrito', JSON.stringify(state.carrito));
+            }
+        }
+
+        function vaciarBolsa() {
+            state.carrito = [];
+            guardarBolsaLocal();
+        }
+
+        function toggleCarrito(abrir) {
+            const drawer = document.getElementById('drawer-carrito');
+            drawer.classList.toggle('hidden', !abrir);
+            if (abrir) actualizarUICarrito();
+        }
+
+        function actualizarUICarrito() {
+            const totalQty = state.carrito.reduce((s, i) => s + i.cantidad, 0);
+            const totalMonto = state.carrito.reduce((s, i) => s + (i.precio * i.cantidad), 0);
+
+            document.getElementById('nav-cart-count').textContent = totalQty;
+            document.getElementById('floating-cart-qty').textContent = totalQty;
+            document.getElementById('floating-cart-total').textContent = `Q ${totalMonto.toFixed(2)}`;
+            document.getElementById('checkout-total-monto').textContent = `Q ${totalMonto.toFixed(2)}`;
+            document.getElementById('barra-flotante-carrito').classList.toggle('hidden', totalQty === 0);
+
+            const contLista = document.getElementById('lista-items-carrito');
+            const footer = document.getElementById('footer-checkout-carrito');
+            const contBotones = document.getElementById('contenedor-botones-checkout');
+
+            if (state.carrito.length === 0) {
+                contLista.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center py-16 text-zinc-500">
+                        <p class="text-sm font-semibold text-zinc-300">Tu bolsa está vacía</p>
+                        <p class="text-xs mt-1 max-w-xs">Explora el catálogo y selecciona los artículos que deseas ordenar.</p>
+                    </div>`;
+                footer.classList.add('hidden');
+                return;
+            }
+
+            footer.classList.remove('hidden');
+            contLista.innerHTML = state.carrito.map(item => `
+                <div class="bg-canvas p-3.5 rounded-2xl border hairline space-y-2.5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 block truncate">${item.vendedorNombre}</span>
+                            <h4 class="text-xs font-bold text-white truncate">${item.nombre}</h4>
+                            <p class="text-xs text-zinc-400 mt-0.5">Q ${(item.precio * item.cantidad).toFixed(2)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-surface rounded-xl p-1 border hairline text-xs font-bold">
+                            <button onclick="cambiarCantidadBolsa('${item.id}', -1)" class="w-6 h-6 rounded-lg hover:bg-elevated text-zinc-400">−</button>
+                            <span class="w-4 text-center text-white">${item.cantidad}</span>
+                            <button onclick="cambiarCantidadBolsa('${item.id}', 1)" class="w-6 h-6 rounded-lg hover:bg-elevated text-emerald-400">+</button>
+                        </div>
+                    </div>
+                    <input type="text" value="${item.nota || ''}" oninput="actualizarNotaItem('${item.id}', this.value)" placeholder="Nota para este artículo..." class="w-full bg-surface text-zinc-200 px-3 py-1.5 text-[11px] rounded-lg border hairline focus:outline-none focus:border-emerald-500">
+                </div>
+            `).join('');
+
+            const grupos = {};
+            state.carrito.forEach(item => {
+                const key = item.whatsapp || item.vendedorNombre;
+                if (!grupos[key]) {
+                    grupos[key] = {
+                        whatsapp: item.whatsapp,
+                        vendedor: item.vendedorNombre,
+                        items: [],
+                        subtotal: 0
+                    };
+                }
+                grupos[key].items.push(item);
+                grupos[key].subtotal += item.precio * item.cantidad;
+            });
+
+            const tiendas = Object.values(grupos);
+            if (tiendas.length === 1) {
+                const t = tiendas[0];
+                contBotones.innerHTML = `
+                    <button onclick="enviarOrdenWhatsApp('${t.whatsapp}', '${t.vendedor}')" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold py-3 px-4 rounded-xl text-xs transition">
+                        Confirmar pedido — Q ${t.subtotal.toFixed(2)}
+                    </button>
+                    <button onclick="vaciarBolsa()" class="w-full text-[11px] text-zinc-500 hover:text-zinc-300 py-1">Vaciar bolsa</button>`;
+            } else {
+                contBotones.innerHTML = `
+                    <p class="text-[11px] text-zinc-400">Tu orden incluye artículos de ${tiendas.length} tiendas. Confirma cada envío:</p>
+                    ${tiendas.map(t => `
+                        <button onclick="enviarOrdenWhatsApp('${t.whatsapp}', '${t.vendedor}')" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-between">
+                            <span>Pedir a ${t.vendedor}</span>
+                            <span>Q ${t.subtotal.toFixed(2)} →</span>
+                        </button>
+                    `).join('')}
+                    <button onclick="vaciarBolsa()" class="w-full text-[11px] text-zinc-500 hover:text-zinc-300 py-1">Vaciar bolsa</button>`;
+            }
+        }
+
+        async function enviarOrdenWhatsApp(whatsappDestino, nombreTienda) {
+            const u = state.usuario;
+            if (!u) {
+                toggleCarrito(false);
+                abrirModalAuth('login', true);
+                mostrarToast("Inicia sesión o crea tu cuenta para enviar pedidos.");
+                return;
+            }
+
+            const itemsTienda = state.carrito.filter(i => (i.whatsapp === whatsappDestino) || (i.vendedorNombre === nombreTienda));
+            if (itemsTienda.length === 0) return;
+
+            const puntoEntrega = document.getElementById('checkout-punto-entrega').value;
+            const metodoPago = document.getElementById('checkout-metodo-pago').value;
+            const notaGeneral = document.getElementById('checkout-nota-general').value.trim();
+            const subtotal = itemsTienda.reduce((s, i) => s + (i.precio * i.cantidad), 0);
+
+            if (!state.usandoDemo) {
+                MarketRepository.mutate({
+                    action: "create_order",
+                    clienteId: u.userId,
+                    clienteNombre: u.nombre,
+                    clienteTelefono: u.telefono,
+                    edificioDestino: u.edificio || state.edificioActivo,
+                    direccionEntrega: u.ubicacionFormateada,
+                    puntoEntrega,
+                    metodoPago,
+                    tiendaNombre: nombreTienda,
+                    items: itemsTienda,
+                    total: subtotal,
+                    notas: notaGeneral
+                }).then(() => cargarDatosNube()).catch(console.error);
+            }
+
+            let msg = `*Nuevo Pedido — Market*\n\n`;
+            msg += `*Cliente:* ${u.nombre}\n`;
+            msg += `*Teléfono:* ${u.telefono}\n`;
+            msg += `*Ubicación:* ${u.ubicacionFormateada}\n`;
+            msg += `*Entrega:* ${puntoEntrega}\n`;
+            msg += `*Pago:* ${metodoPago}\n\n`;
+            msg += `*Detalle:*\n`;
+            itemsTienda.forEach(i => {
+                msg += `• ${i.cantidad}x ${i.nombre} — Q ${(i.precio * i.cantidad).toFixed(2)}\n`;
+                if (i.nota) msg += `  _Nota: ${i.nota}_\n`;
+            });
+            msg += `\n*Total: Q ${subtotal.toFixed(2)}*\n`;
+            if (notaGeneral) msg += `*Indicaciones:* ${notaGeneral}\n`;
+
+            state.carrito = state.carrito.filter(i => !itemsTienda.includes(i));
+            guardarBolsaLocal();
+            toggleCarrito(false);
+
+            const telLimpio = String(whatsappDestino || '').replace(/[^0-9]/g, '');
+            if (telLimpio) {
+                window.open(`https://wa.me/${telLimpio}?text=${encodeURIComponent(msg)}`, '_blank');
+            } else {
+                mostrarToast("Orden registrada.");
+            }
+        }
+
+        // ==================== AUTENTICACIÓN, REGISTRO Y PERFIL ====================
+
+        function actualizarUIUsuario() {
+            const u = state.usuario;
+            const indicator = document.getElementById('nav-user-indicator');
+            const label = document.getElementById('nav-user-label');
+            const subCarrito = document.getElementById('carrito-subtitulo-entrega');
+            const tiendaTitulo = document.getElementById('panel-tienda-titulo');
+            const tiendaSub = document.getElementById('panel-tienda-subtitulo');
+            const bloquePub = document.getElementById('bloque-publicar-producto');
+            const bloqueInv = document.getElementById('bloque-inventario-tienda');
+            const badgePlan = document.getElementById('badge-plan-vendedor');
+
+            if (u) {
+                indicator.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0";
+                label.textContent = String(u.nombre || 'Cuenta').split(' ')[0];
+                subCarrito.textContent = `${u.nombre} • ${u.ubicacionFormateada}`;
+
+                if (u.esVendedor) {
+                    const metaTienda = obtenerConfigTienda(u.userId);
+                    const planLabels = { free: 'Plan Básico', pro: 'Plan Verificado', featured: 'Plan Destacado' };
+                    if (badgePlan) badgePlan.textContent = planLabels[metaTienda.plan] || 'Plan Básico';
+
+                    if (tiendaTitulo) tiendaTitulo.textContent = u.nombreTienda || u.nombre;
+                    if (tiendaSub) tiendaSub.textContent = `${u.ubicacionFormateada} • ${u.coberturaEntrega || 'Entregas locales'}`;
+                    document.getElementById('form-tienda-nombre').textContent = u.nombreTienda || u.nombre;
+                    document.getElementById('form-tienda-edificio').textContent = u.edificio || 'Red local';
+                    if (u.telefono && !document.getElementById('prod-whatsapp').value) {
+                        document.getElementById('prod-whatsapp').value = u.telefono;
+                    }
+                    bloquePub.classList.remove('hidden');
+                    bloqueInv.classList.remove('hidden');
+                } else {
+                    if (tiendaTitulo) tiendaTitulo.textContent = `Hola, ${u.nombre}`;
+                    if (tiendaSub) tiendaSub.textContent = "Habilita tu perfil de tienda para publicar artículos en el catálogo.";
+                    bloquePub.classList.add('hidden');
+                    bloqueInv.classList.add('hidden');
+                }
+            } else {
+                indicator.className = "w-1.5 h-1.5 rounded-full bg-zinc-500 shrink-0";
+                label.textContent = "Entrar";
+                subCarrito.textContent = "Inicia sesión para guardar tu dirección";
+                if (tiendaTitulo) tiendaTitulo.textContent = "Tu espacio de ventas";
+                if (tiendaSub) tiendaSub.textContent = "Inicia sesión o crea una cuenta para abrir tu tienda.";
+                bloquePub.classList.add('hidden');
+                bloqueInv.classList.add('hidden');
+            }
+        }
+
+        function abrirModalAuth(modo = 'login', obligatorio = false) {
+            document.getElementById('modal-auth').classList.remove('hidden');
             const u = state.usuario;
             const tabs = document.getElementById('auth-tabs');
             const credBox = document.getElementById('reg-credenciales-box');
@@ -816,13 +1584,157 @@
                     document.getElementById('perfil-nueva-password').value = '';
                 }
                 btnLogout.classList.remove('hidden');
-// ... existing code ... -->
+                btnSubmit.textContent = "Guardar cambios";
+
+                document.getElementById('modal-auth-titulo').textContent = "Tu cuenta y dirección";
+                document.getElementById('modal-auth-subtitulo').textContent = u.email;
+
+                document.getElementById('reg-nombre').value = u.nombre || '';
+                document.getElementById('reg-telefono').value = u.telefono || '';
+                seleccionarTipoCliente(u.tipoCliente || 'Edificio');
+
+                const edSelect = document.getElementById('reg-edificio');
+                const opcionesStd = ['Parque 11', 'Parque 10', 'Parque 14'];
+                if (opcionesStd.includes(u.edificio)) {
+                    edSelect.value = u.edificio;
+                    document.getElementById('box-otro-edificio').classList.add('hidden');
+                } else if (u.edificio) {
+                    edSelect.value = 'Otro';
+                    document.getElementById('box-otro-edificio').classList.remove('hidden');
+                    document.getElementById('reg-edificio-custom').value = u.edificio;
+                }
+
+                document.getElementById('reg-torre').value = u.torre || 'Torre A';
+                document.getElementById('reg-apto').value = u.apto || '';
+                document.getElementById('reg-direccion-externa').value = u.direccionExterna || '';
+
+                const actTienda = modo === 'registro_vendedor' ? true : Boolean(u.esVendedor);
+                document.getElementById('reg-es-vendedor').checked = actTienda;
+                toggleCamposVendedor();
+                document.getElementById('reg-nombre-tienda').value = u.nombreTienda || '';
+                document.getElementById('reg-categoria-tienda').value = u.categoriaTienda || 'Comida';
+                document.getElementById('reg-cobertura-tienda').value = u.coberturaEntrega || 'Edificio y alrededores';
+            } else {
                 tabs.classList.remove('hidden');
                 credBox.classList.remove('hidden');
                 if (passPerfilBox) passPerfilBox.classList.add('hidden');
                 btnLogout.classList.add('hidden');
                 btnSubmit.textContent = "Crear cuenta";
-// ... existing code ... -->
+                document.getElementById('modal-auth-titulo').textContent = "Bienvenido a Market";
+                document.getElementById('modal-auth-subtitulo').textContent = "Inicia sesión o regístrate seleccionando tu edificio para continuar.";
+
+                if (modo === 'registro_vendedor') {
+                    cambiarTabAuth('register');
+                    document.getElementById('reg-es-vendedor').checked = true;
+                    toggleCamposVendedor();
+                } else {
+                    cambiarTabAuth(modo === 'register' ? 'register' : 'login');
+                }
+            }
+        }
+
+        function cerrarModalAuth() {
+            if (!state.usuario) {
+                mostrarToast("Inicia sesión o crea una cuenta para continuar.");
+                return;
+            }
+            document.getElementById('modal-auth').classList.add('hidden');
+        }
+
+        function cambiarTabAuth(tab) {
+            const btnL = document.getElementById('tab-btn-login');
+            const btnR = document.getElementById('tab-btn-register');
+            const boxL = document.getElementById('form-login-box');
+            const boxR = document.getElementById('form-register-box');
+
+            if (tab === 'login') {
+                btnL.className = "py-2 rounded-lg font-semibold bg-elevated text-white transition";
+                btnR.className = "py-2 rounded-lg font-medium text-zinc-400 hover:text-white transition";
+                boxL.classList.remove('hidden');
+                boxR.classList.add('hidden');
+            } else {
+                btnR.className = "py-2 rounded-lg font-semibold bg-elevated text-white transition";
+                btnL.className = "py-2 rounded-lg font-medium text-zinc-400 hover:text-white transition";
+                boxR.classList.remove('hidden');
+                boxL.classList.add('hidden');
+            }
+        }
+
+        function seleccionarTipoCliente(tipo) {
+            document.getElementById('reg-tipo-cliente').value = tipo;
+            const btnEd = document.getElementById('btn-tipo-edificio');
+            const btnEx = document.getElementById('btn-tipo-externo');
+            if (tipo === 'Edificio') {
+                btnEd.className = "px-2.5 py-1 rounded-md font-semibold bg-elevated text-white transition";
+                btnEx.className = "px-2.5 py-1 rounded-md font-medium text-zinc-400 transition";
+                document.getElementById('campos-edificio').classList.remove('hidden');
+                document.getElementById('campos-externo').classList.add('hidden');
+            } else {
+                btnEx.className = "px-2.5 py-1 rounded-md font-semibold bg-elevated text-white transition";
+                btnEd.className = "px-2.5 py-1 rounded-md font-medium text-zinc-400 transition";
+                document.getElementById('campos-externo').classList.remove('hidden');
+                document.getElementById('campos-edificio').classList.add('hidden');
+            }
+        }
+
+        function toggleInputOtroEdificio() {
+            const val = document.getElementById('reg-edificio').value;
+            document.getElementById('box-otro-edificio').classList.toggle('hidden', val !== 'Otro');
+        }
+
+        function toggleCamposVendedor() {
+            const checked = document.getElementById('reg-es-vendedor').checked;
+            document.getElementById('campos-vendedor-registro').classList.toggle('hidden', !checked);
+        }
+
+        async function ejecutarLogin() {
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            if (!email || !password) return mostrarToast("Completa correo y contraseña.");
+
+            setProgreso(45);
+            try {
+                const json = await MarketRepository.mutate({ action: "login_user", email, password });
+                if (json.status !== "ok") return mostrarToast(json.message || "Credenciales incorrectas.");
+
+                state.usuario = json.user;
+                localStorage.setItem('m_p11_usuario', JSON.stringify(json.user));
+                if (json.user.edificio) {
+                    seleccionarEdificioActivo(json.user.edificio);
+                }
+                actualizarUIUsuario();
+                cerrarModalAuth();
+                mostrarToast(`Hola, ${json.user.nombre}`);
+            } catch (err) {
+                mostrarToast("No se pudo conectar con el servidor.");
+            } finally {
+                setProgreso(100);
+                setTimeout(() => setProgreso(0), 500);
+            }
+        }
+
+        async function guardarCuentaOUsuario() {
+            const nombre = document.getElementById('reg-nombre').value.trim();
+            let telefono = document.getElementById('reg-telefono').value.replace(/[^0-9]/g, '');
+            const tipoCliente = document.getElementById('reg-tipo-cliente').value;
+            const edSelect = document.getElementById('reg-edificio').value;
+            const edificio = tipoCliente === 'Edificio'
+                ? (edSelect === 'Otro' ? document.getElementById('reg-edificio-custom').value.trim() : edSelect)
+                : 'Externo';
+            const torre = document.getElementById('reg-torre').value.trim();
+            const apto = document.getElementById('reg-apto').value.trim();
+            const direccionExterna = document.getElementById('reg-direccion-externa').value.trim();
+            const esVendedor = document.getElementById('reg-es-vendedor').checked;
+            const nombreTienda = document.getElementById('reg-nombre-tienda').value.trim();
+            const categoriaTienda = document.getElementById('reg-categoria-tienda').value;
+            const coberturaEntrega = document.getElementById('reg-cobertura-tienda').value;
+
+            if (!nombre || telefono.length < 8) return mostrarToast("Ingresa tu nombre y teléfono válido.");
+            if (!telefono.startsWith('502') && telefono.length === 8) telefono = '502' + telefono;
+            if (tipoCliente === 'Edificio' && (!edificio || !apto)) return mostrarToast("Indica tu edificio y apartamento.");
+            if (tipoCliente === 'Externo' && !direccionExterna) return mostrarToast("Indica tu dirección de entrega.");
+            if (esVendedor && !nombreTienda) return mostrarToast("Escribe el nombre comercial de tu tienda.");
+
             const esEdicion = Boolean(state.usuario);
             const nuevaPassPerfil = document.getElementById('perfil-nueva-password')?.value || '';
             if (esEdicion && nuevaPassPerfil && nuevaPassPerfil.length < 4) {
@@ -847,7 +1759,238 @@
                 categoriaTienda,
                 coberturaEntrega
             };
-// ... existing code ... -->
+
+            if (!esEdicion && (!payload.email || payload.password.length < 4)) {
+                return mostrarToast("Ingresa correo válido y contraseña de al menos 4 caracteres.");
+            }
+
+            setProgreso(45);
+            try {
+                const json = await MarketRepository.mutate(payload);
+                if (json.status !== "ok") return mostrarToast(json.message || "Error al guardar cuenta.");
+
+                state.usuario = json.user;
+                localStorage.setItem('m_p11_usuario', JSON.stringify(json.user));
+                if (json.user.edificio && json.user.edificio !== 'Externo') {
+                    seleccionarEdificioActivo(json.user.edificio);
+                }
+                actualizarUIUsuario();
+                cerrarModalAuth();
+                mostrarToast(esEdicion ? "Cambios guardados" : "Cuenta creada correctamente");
+            } catch (err) {
+                mostrarToast("Error de conexión al guardar.");
+            } finally {
+                setProgreso(100);
+                setTimeout(() => setProgreso(0), 500);
+            }
+        }
+
+        function cerrarSesion() {
+            state.usuario = null;
+            localStorage.removeItem('m_p11_usuario');
+            actualizarUIUsuario();
+            abrirModalAuth('login', true);
+            mostrarToast("Sesión cerrada");
+        }
+
+        // ==================== GESTIÓN DE TIENDA Y PRODUCTOS ====================
+
+        function alternarInputUnidades() {
+            const tipo = document.getElementById('prod-tipo-cupo').value;
+            document.getElementById('contenedor-prod-unidades').classList.toggle('hidden', tipo !== 'limitado');
+        }
+
+        async function subirImagenAInternet() {
+            const fileInput = document.getElementById('prod-file-input');
+            const status = document.getElementById('status-carga-imagen');
+            const preview = document.getElementById('img-preview');
+            const hidden = document.getElementById('prod-imagen');
+
+            if (!fileInput.files || fileInput.files.length === 0) return;
+            status.textContent = "Subiendo...";
+            preview.classList.add('hidden');
+
+            const fd = new FormData();
+            fd.append("image", fileInput.files[0]);
+
+            try {
+                const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, { method: "POST", body: fd });
+                if (!res.ok) throw new Error();
+                const json = await res.json();
+                hidden.value = json.data.url;
+                status.textContent = "Imagen lista";
+                preview.src = json.data.url;
+                preview.classList.remove('hidden');
+            } catch {
+                status.textContent = "Error al subir";
+            }
+        }
+
+        async function publicarArticuloNuevo() {
+            const u = state.usuario;
+            if (!u || !u.esVendedor) {
+                abrirModalAuth('registro_vendedor');
+                return;
+            }
+
+            const nombre = document.getElementById('prod-nombre').value.trim();
+            const categoria = document.getElementById('prod-categoria').value;
+            const precioStr = document.getElementById('prod-precio').value.trim();
+            const precio = parseFloat(precioStr) || 0;
+            const tipoCupo = document.getElementById('prod-tipo-cupo').value;
+            const unidades = tipoCupo === 'ilimitado' ? "ilimitado" : document.getElementById('prod-unidades').value;
+            let whatsapp = document.getElementById('prod-whatsapp').value.replace(/[^0-9]/g, '');
+            const imagenUrl = document.getElementById('prod-imagen').value;
+            const descripcion = document.getElementById('prod-descripcion').value.trim();
+
+            if (!nombre || precioStr === '') return mostrarToast("Ingresa nombre y precio.");
+            if (whatsapp.length < 8) return mostrarToast("Ingresa un número de WhatsApp válido.");
+            if (!whatsapp.startsWith('502') && whatsapp.length === 8) whatsapp = '502' + whatsapp;
+
+            setProgreso(50);
+            try {
+                await MarketRepository.mutate({
+                    action: "create",
+                    nombre,
+                    descripcion,
+                    precio,
+                    categoria,
+                    unidades,
+                    imagenUrl,
+                    vendedorId: u.userId,
+                    vendedorNombre: u.nombreTienda || u.nombre,
+                    edificio: u.edificio || "Parque 11",
+                    vendedorUbicacion: u.ubicacionFormateada,
+                    whatsapp
+                });
+
+                mostrarToast("Artículo publicado");
+                document.getElementById('prod-nombre').value = '';
+                document.getElementById('prod-precio').value = '';
+                document.getElementById('prod-descripcion').value = '';
+                document.getElementById('prod-imagen').value = '';
+                document.getElementById('status-carga-imagen').textContent = "Sin archivo";
+                document.getElementById('img-preview').classList.add('hidden');
+
+                await cargarDatosNube();
+                cambiarVista('explorar');
+            } catch {
+                mostrarToast("Error al publicar.");
+            } finally {
+                setProgreso(100);
+                setTimeout(() => setProgreso(0), 500);
+            }
+        }
+
+        function renderizarInventarioVendedor() {
+            const tbody = document.getElementById('tabla-mis-productos');
+            const u = state.usuario;
+            if (!tbody || !u || !u.esVendedor) return;
+
+            const mis = state.productos.filter(p =>
+                (p.vendedorId && p.vendedorId === u.userId) ||
+                (p.whatsapp && u.telefono && String(p.whatsapp).includes(u.telefono))
+            );
+
+            if (mis.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-5 text-center text-zinc-500">Aún no has publicado artículos.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = mis.map(p => {
+                const stock = p.esIlimitado ? 'Bajo pedido' : `${p.unidadesDisponibles} disp.`;
+                const esVendido = String(p.estado || '').toLowerCase() === 'vendido';
+                return `
+                    <tr class="hover:bg-white/[0.02] transition">
+                        <td class="p-3.5 font-semibold text-white">${p.nombre}</td>
+                        <td class="p-3.5 text-zinc-300">Q ${parseFloat(p.precio || 0).toFixed(2)}</td>
+                        <td class="p-3.5 text-zinc-400">${esVendido ? 'Agotado' : stock}</td>
+                        <td class="p-3.5 text-right space-x-1.5">
+                            <button onclick="recargarStock('${p.id}')" class="px-2.5 py-1 rounded-lg bg-elevated hover:bg-zinc-800 text-zinc-200 border hairline text-[11px] font-medium">+ Stock</button>
+                            ${!esVendido ? `<button onclick="marcarVendido('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">Vendido</button>` : ''}
+                            <button onclick="eliminarArticulo('${p.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-[11px] font-medium">Eliminar</button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        async function recargarStock(id) {
+            const resp = await abrirDialogo({
+                titulo: "Añadir inventario",
+                mensaje: "¿Cuántas unidades adicionales deseas sumar al stock?",
+                conInput: true,
+                valorDefault: "5"
+            });
+            if (resp === null) return;
+            const cant = parseInt(resp);
+            if (isNaN(cant) || cant <= 0) return mostrarToast("Cantidad inválida.");
+
+            setProgreso(45);
+            try {
+                await MarketRepository.mutate({ action: "update_stock", id: String(id), unidades: cant });
+                mostrarToast("Stock actualizado");
+                await cargarDatosNube();
+            } finally {
+                setProgreso(100);
+                setTimeout(() => setProgreso(0), 500);
+            }
+        }
+
+        async function marcarVendido(id) {
+            const prod = state.productos.find(p => String(p.id) === String(id));
+            if (!prod) return;
+            let vendidas = 1;
+
+            if (!prod.esIlimitado) {
+                const actual = parseInt(prod.unidadesDisponibles) || 1;
+                const resp = await abrirDialogo({
+                    titulo: "Registrar venta",
+                    mensaje: `¿Cuántas unidades se vendieron? (Disponible: ${actual})`,
+                    conInput: true,
+                    valorDefault: "1"
+                });
+                if (resp === null) return;
+                vendidas = parseInt(resp);
+                if (isNaN(vendidas) || vendidas <= 0 || vendidas > actual) return mostrarToast("Cantidad inválida.");
+            } else {
+                const ok = await abrirDialogo({
+                    titulo: "Marcar como agotado",
+                    mensaje: "¿Deseas marcar este servicio o artículo como no disponible por el momento?"
+                });
+                if (!ok) return;
+            }
+
+            setProgreso(45);
+            try {
+                await MarketRepository.mutate({ action: "sell", id: String(id), cantidadVendida: vendidas });
+                mostrarToast("Venta registrada");
+                await cargarDatosNube();
+            } finally {
+                setProgreso(100);
+                setTimeout(() => setProgreso(0), 500);
+            }
+        }
+
+        async function eliminarArticulo(id) {
+            const ok = await abrirDialogo({
+                titulo: "Eliminar artículo",
+                mensaje: "Esta acción retirará el artículo de tu tienda de forma permanente."
+            });
+            if (!ok) return;
+
+            setProgreso(45);
+            try {
+                await MarketRepository.mutate({ action: "delete", id: String(id) });
+                mostrarToast("Artículo eliminado");
+                await cargarDatosNube();
+            } finally {
+                setProgreso(100);
+                setTimeout(() => setProgreso(0), 500);
+            }
+        }
+
+        // ==================== PANEL DE ADMINISTRADOR (DESTACADOS Y MEMBRESÍAS) ====================
+
         async function abrirModalAdmin() {
             const pass = await abrirDialogo({
                 titulo: "Acceso administrativo",
@@ -862,6 +2005,10 @@
             }
         }
 
+        function cerrarModalAdminPanel() {
+            document.getElementById('modal-admin-panel').classList.add('hidden');
+        }
+
         function actualizarClaveAdmin() {
             const nueva = document.getElementById('admin-nueva-clave').value.trim();
             if (nueva.length < 4) {
@@ -872,4 +2019,70 @@
             document.getElementById('admin-nueva-clave').value = '';
             mostrarToast("Clave de administrador actualizada correctamente");
         }
-// ... existing code ... -->
+
+        function toggleSeccionDestacadosAdmin(activo) {
+            state.monetization.mostrarDestacados = activo;
+            MarketRepository.saveMonetizationConfig(state.monetization);
+            renderizarCatalogo();
+            mostrarToast(activo ? "Sección Destacados habilitada" : "Sección Destacados oculta");
+        }
+
+        function actualizarTiendaAdmin(tiendaKey, campo, valor) {
+            if (!state.monetization.tiendasConfig) state.monetization.tiendasConfig = {};
+            if (!state.monetization.tiendasConfig[tiendaKey]) {
+                state.monetization.tiendasConfig[tiendaKey] = { plan: 'free', destacado: false };
+            }
+            state.monetization.tiendasConfig[tiendaKey][campo] = valor;
+            MarketRepository.saveMonetizationConfig(state.monetization);
+            renderizarCatalogo();
+            actualizarUIUsuario();
+            mostrarToast("Visibilidad de tienda actualizada");
+        }
+
+        function renderizarPanelAdmin() {
+            document.getElementById('admin-toggle-destacados').checked = Boolean(state.monetization.mostrarDestacados);
+            const cont = document.getElementById('admin-lista-tiendas');
+
+            const tiendasUnicas = {};
+            state.productos.forEach(p => {
+                const key = obtenerKeyTienda(p);
+                if (!tiendasUnicas[key]) {
+                    tiendasUnicas[key] = {
+                        key,
+                        nombre: String(p.vendedorNombre || 'Comercio Local'),
+                        ubicacion: String(p.vendedorUbicacion || p.edificio || 'Red local')
+                    };
+                }
+            });
+
+            const lista = Object.values(tiendasUnicas);
+            if (lista.length === 0) {
+                cont.innerHTML = `<p class="text-xs text-zinc-500 py-4 text-center">No hay locales registrados aún.</p>`;
+                return;
+            }
+
+            cont.innerHTML = lista.map(t => {
+                const cfg = obtenerConfigTienda(t.key);
+                return `
+                    <div class="bg-canvas p-3.5 rounded-xl border hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-white truncate">${t.nombre}</p>
+                            <p class="text-[11px] text-zinc-500 truncate">${t.ubicacion}</p>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <select onchange="actualizarTiendaAdmin('${t.key}', 'plan', this.value)" class="bg-surface text-zinc-200 px-2.5 py-1.5 rounded-lg border hairline text-xs focus:outline-none">
+                                <option value="free" ${cfg.plan === 'free' ? 'selected' : ''}>Plan Free</option>
+                                <option value="pro" ${cfg.plan === 'pro' ? 'selected' : ''}>Plan Pro</option>
+                                <option value="featured" ${cfg.plan === 'featured' ? 'selected' : ''}>Plan Featured</option>
+                            </select>
+                            <label class="flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer">
+                                <input type="checkbox" ${cfg.destacado ? 'checked' : ''} onchange="actualizarTiendaAdmin('${t.key}', 'destacado', this.checked)" class="w-4 h-4 accent-amber-400 rounded">
+                                <span>Destacar</span>
+                            </label>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
