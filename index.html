@@ -33,14 +33,15 @@
     <header class="sticky top-0 z-40 bg-canvas/90 backdrop-blur-xl border-b hairline">
         <div class="max-w-7xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-                <button onclick="cambiarVista('explorar')" class="flex items-center gap-2 shrink-0">
+                <button onclick="cambiarVista('explorar'); cambiarModoExploracion('tiendas');" class="flex items-center gap-2 shrink-0">
                     <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                     </div>
                     <span class="font-serif text-lg sm:text-xl text-white">Market</span>
                 </button>
-                <button onclick="togglePopoverEdificio()" class="px-2.5 py-1.5 rounded-full bg-surface border hairline text-xs text-zinc-200 truncate max-w-[155px] sm:max-w-[220px]">
-                    <span id="nav-edificio-actual">Todos los edificios</span>
+                <button onclick="togglePopoverEdificio()" class="px-2.5 py-1.5 rounded-full bg-surface border hairline text-xs text-zinc-200 truncate max-w-[140px] sm:max-w-[200px] flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span id="nav-edificio-actual" class="truncate">Todos</span>
                 </button>
             </div>
 
@@ -57,7 +58,17 @@
                     <span id="nav-user-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
                     <span id="nav-user-label">Entrar</span>
                 </button>
-                <button onclick="toggleCarrito(true)" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-zinc-950" id="nav-cart-count">0</button>
+                <button onclick="toggleCarrito(true)" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-zinc-950 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/></svg>
+                    <span id="nav-cart-count">0</span>
+                </button>
+            </div>
+        </div>
+        <!-- BUSCADOR EN HEADER -->
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 pb-2.5">
+            <div class="relative">
+                <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="buscador-catalogo" oninput="state.busqueda=this.value.toLowerCase().trim(); renderizarCatalogo();" placeholder="Buscar platillos, tiendas, servicios..." class="w-full bg-surface text-xs text-zinc-100 pl-10 pr-4 py-2 rounded-full border hairline focus:outline-none focus:border-emerald-500/60 placeholder:text-zinc-500">
             </div>
         </div>
     </header>
@@ -71,31 +82,79 @@
 
     <main class="max-w-7xl mx-auto px-3.5 sm:px-6 pt-5 space-y-6">
 
-        <!-- VISTA 1: EXPLORAR LOCALES -->
+        <!-- VISTA 1: EXPLORAR LOCALES Y ARTÍCULOS -->
         <section id="vista-explorar" class="space-y-5">
-            <div class="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h2 class="font-serif text-2xl sm:text-4xl text-white">Locales y comercio cercano</h2>
-                    <p class="text-xs text-zinc-400 mt-1">Pide de locales con delivery propio o solicita un mandadero vecino.</p>
+
+            <!-- BANNER DE PEDIDOS ACTIVOS EN CURSO (SOLO DEL USUARIO ACTUAL) -->
+            <div id="banner-pedidos-activos" class="hidden space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2 font-bold tracking-wider uppercase text-emerald-400">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="banner-pedidos-count">0 PEDIDOS ACTIVOS EN CURSO</span>
+                    </div>
+                    <button onclick="cambiarVista('pedidos')" class="text-zinc-400 hover:text-white font-medium">Ver historial completo →</button>
                 </div>
-                <button onclick="abrirModalMandado()" class="px-4 py-2 rounded-full bg-emerald-500 text-zinc-950 text-xs font-bold">Solicitar mandado</button>
+                <div id="banner-pedidos-lista" class="space-y-2.5"></div>
             </div>
 
-            <!-- BUSCADOR Y CATEGORÍAS -->
-            <div class="space-y-3">
-                <input type="text" id="buscador-catalogo" oninput="state.busqueda=this.value.toLowerCase().trim(); renderizarCatalogo();" placeholder="Buscar platillos, tiendas o productos..." class="w-full bg-surface text-xs text-zinc-100 px-4 py-2.5 rounded-full border hairline focus:outline-none focus:border-emerald-500/60 placeholder:text-zinc-500">
-                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-                    <button onclick="filtrarCategoria('Todos')" id="cat-Todos" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-zinc-950">Todo</button>
-                    <button onclick="filtrarCategoria('Comida')" id="cat-Comida" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface text-zinc-400 border hairline">Comida</button>
-                    <button onclick="filtrarCategoria('Ropa')" id="cat-Ropa" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface text-zinc-400 border hairline">Ropa</button>
-                    <button onclick="filtrarCategoria('Servicios')" id="cat-Servicios" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface text-zinc-400 border hairline">Servicios</button>
-                    <button onclick="filtrarCategoria('Hogar')" id="cat-Hogar" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface text-zinc-400 border hairline">Hogar</button>
-                    <button onclick="filtrarCategoria('Electronicos')" id="cat-Electronicos" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface text-zinc-400 border hairline">Tech</button>
-                    <button onclick="filtrarCategoria('Regalos')" id="cat-Regalos" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface text-zinc-400 border hairline">Regalos</button>
+            <!-- TÍTULO -->
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <p id="subtitulo-contexto" class="text-xs font-medium text-emerald-400 mb-1">Mostrando tiendas y entregas</p>
+                    <h2 class="font-serif text-2xl sm:text-4xl text-white">Lo mejor de tu comunidad, a tu puerta</h2>
                 </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="cargarDatosNube()" class="w-9 h-9 rounded-full bg-surface border hairline flex items-center justify-center text-zinc-300 hover:text-white" title="Actualizar">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                    </button>
+                    <button onclick="abrirModalMandado()" class="px-4 py-2 rounded-full bg-emerald-500 text-zinc-950 text-xs font-bold">Solicitar mandado</button>
+                </div>
+            </div>
+
+            <!-- PASTILLAS DE CATEGORÍA CON ICONOS -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                <button onclick="filtrarCategoria('Todos')" id="cat-Todos" class="cat-pill shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-zinc-950">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                    <span>Todo</span>
+                </button>
+                <button onclick="filtrarCategoria('Comida')" id="cat-Comida" class="cat-pill shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-surface text-zinc-300 border hairline">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                    <span>Cocina & Postres</span>
+                </button>
+                <button onclick="filtrarCategoria('Servicios')" id="cat-Servicios" class="cat-pill shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-surface text-zinc-300 border hairline">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                    <span>Servicios</span>
+                </button>
+                <button onclick="filtrarCategoria('Hogar')" id="cat-Hogar" class="cat-pill shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-surface text-zinc-300 border hairline">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    <span>Hogar</span>
+                </button>
+                <button onclick="filtrarCategoria('Ropa')" id="cat-Ropa" class="cat-pill shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-surface text-zinc-300 border hairline">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+                    <span>Moda</span>
+                </button>
+                <button onclick="filtrarCategoria('Electronicos')" id="cat-Electronicos" class="cat-pill shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-surface text-zinc-300 border hairline">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+                    <span>Tech</span>
+                </button>
+                <button onclick="filtrarCategoria('Regalos')" id="cat-Regalos" class="cat-pill shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-surface text-zinc-300 border hairline">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/></svg>
+                    <span>Regalos</span>
+                </button>
+            </div>
+
+            <!-- SELECTOR: LOCALES Y TIENDAS / TODOS LOS ARTÍCULOS -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1 bg-surface p-1 rounded-full border hairline text-xs">
+                    <button onclick="cambiarModoExploracion('tiendas')" id="tab-exp-tiendas" class="px-3.5 py-1.5 rounded-full font-semibold bg-white text-zinc-950">Locales y Tiendas</button>
+                    <button onclick="cambiarModoExploracion('productos')" id="tab-exp-productos" class="px-3.5 py-1.5 rounded-full font-medium text-zinc-400">Todos los artículos</button>
+                </div>
+                <span id="contador-resultados" class="text-xs text-zinc-500">0 local(es)</span>
             </div>
 
             <div id="grid-tiendas-directorio" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            <div id="grid-todos-productos" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
             <div id="bloque-detalle-tienda" class="hidden space-y-4">
                 <button onclick="state.tiendaSeleccionadaKey=null; renderizarCatalogo();" class="text-xs text-zinc-400 hover:text-white">← Volver a locales</button>
                 <h3 id="detalle-tienda-nombre" class="font-serif text-2xl text-white"></h3>
@@ -103,7 +162,7 @@
             </div>
         </section>
 
-        <!-- VISTA 2: TUS PEDIDOS Y SERVICIOS (SOLO DEL USUARIO ACTUAL) -->
+        <!-- VISTA 2: TUS PEDIDOS Y SERVICIOS -->
         <section id="vista-pedidos" class="hidden max-w-3xl mx-auto space-y-6">
             <div class="flex items-center justify-between flex-wrap gap-2">
                 <button onclick="cambiarVista('explorar')" class="text-xs text-zinc-400 hover:text-white">← Volver al catálogo</button>
@@ -245,13 +304,32 @@
         </section>
     </main>
 
-    <!-- NAVEGACIÓN MÓVIL -->
-    <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-canvas/95 backdrop-blur-xl border-t hairline px-2 py-2 flex items-center justify-around text-[10px]">
-        <button onclick="cambiarVista('explorar')" class="text-zinc-300 font-medium">Locales</button>
-        <button onclick="cambiarVista('pedidos')" class="text-zinc-300 font-medium">Pedidos</button>
-        <button id="mob-btn-entregas" onclick="cambiarVista('entregas')" class="hidden text-emerald-400 font-semibold">Entregas</button>
-        <button id="mob-btn-tienda" onclick="cambiarVista('tienda')" class="hidden text-amber-300 font-semibold">Mi Tienda</button>
-        <button onclick="abrirModalAuth()" class="text-zinc-300 font-medium">Cuenta</button>
+    <!-- BARRA DE NAVEGACIÓN INFERIOR MÓVIL CON ICONOS SVG -->
+    <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-canvas/95 backdrop-blur-xl border-t hairline px-1 py-2 flex items-center justify-around">
+        <button onclick="cambiarVista('explorar'); cambiarModoExploracion('tiendas');" id="mob-btn-locales" class="flex flex-col items-center gap-1 text-[10px] font-semibold text-emerald-400 min-w-[52px]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>
+            <span>Locales</span>
+        </button>
+        <button onclick="cambiarVista('explorar'); cambiarModoExploracion('productos');" id="mob-btn-articulos" class="flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400 min-w-[52px]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            <span>Artículos</span>
+        </button>
+        <button onclick="cambiarVista('pedidos')" id="mob-btn-pedidos" class="flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400 min-w-[52px]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Pedidos</span>
+        </button>
+        <button id="mob-btn-entregas" onclick="cambiarVista('entregas')" class="hidden flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400 min-w-[52px]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M15 6h3l2 4.5v4.5h-2"/><path d="M3 17.5V9a1 1 0 0 1 1-1h8v9.5"/></svg>
+            <span>Entregas</span>
+        </button>
+        <button id="mob-btn-tienda" onclick="cambiarVista('tienda')" class="hidden flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400 min-w-[52px]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            <span>Mi Tienda</span>
+        </button>
+        <button onclick="abrirModalAuth()" id="mob-btn-cuenta" class="flex flex-col items-center gap-1 text-[10px] font-medium text-zinc-400 min-w-[52px]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Cuenta</span>
+        </button>
     </nav>
 
     <!-- MODAL AUTH / PERFIL -->
@@ -413,7 +491,7 @@
         </div>
     </div>
 
-    <div id="toast" class="hidden fixed bottom-20 right-4 z-50 bg-elevated text-zinc-100 text-xs px-4 py-3 rounded-xl border hairline-strong shadow-xl"></div>
+    <div id="toast" class="hidden fixed bottom-24 right-4 z-50 bg-elevated text-zinc-100 text-xs px-4 py-3 rounded-xl border hairline-strong shadow-xl"></div>
 
     <script>
         const API_URL = "https://script.google.com/macros/s/AKfycbw5gddb-r--wa2rx1O0vtn4XLbISUabjB3yFlZAgBo2B6hKYY0chS9gPm4RU5ZWHkKR/exec";
@@ -423,6 +501,7 @@
             usuario: JSON.parse(localStorage.getItem('m_p11_usuario') || 'null'),
             edificioActivo: localStorage.getItem('m_edificio_activo') || 'Todos',
             categoriaActiva: 'Todos',
+            modoExploracion: 'tiendas',
             busqueda: '',
             tabEntregas: 'disponibles',
             filtroInventario: 'todos',
@@ -445,29 +524,18 @@
         }
 
         // ==================== NOTIFICACIONES PUSH ====================
-        let cacheAlertas = {
-            inicializado: false,
-            pedidosIds: new Set(),
-            mandadosIds: new Set(),
-            estadosPedidos: {}
-        };
+        let cacheAlertas = { inicializado: false, pedidosIds: new Set(), mandadosIds: new Set(), estadosPedidos: {} };
 
         function actualizarIndicadorPush() {
             const dot = document.getElementById('dot-push-status');
             if (!dot || !("Notification" in window)) return;
-            if (Notification.permission === "granted") {
-                dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
-            } else if (Notification.permission === "denied") {
-                dot.className = "w-1.5 h-1.5 rounded-full bg-red-400";
-            } else {
-                dot.className = "w-1.5 h-1.5 rounded-full bg-zinc-500";
-            }
+            dot.className = Notification.permission === "granted"
+                ? "w-1.5 h-1.5 rounded-full bg-emerald-400"
+                : (Notification.permission === "denied" ? "w-1.5 h-1.5 rounded-full bg-red-400" : "w-1.5 h-1.5 rounded-full bg-zinc-500");
         }
 
         async function solicitarPermisoPush() {
-            if (!("Notification" in window)) {
-                return toast("Tu navegador no soporta notificaciones push");
-            }
+            if (!("Notification" in window)) return toast("Tu navegador no soporta notificaciones push");
             const perm = await Notification.requestPermission();
             actualizarIndicadorPush();
             if (perm === "granted") {
@@ -480,14 +548,8 @@
 
         function enviarNotificacionPush(titulo, cuerpo) {
             if (!("Notification" in window) || Notification.permission !== "granted") return;
-            try {
-                new Notification(titulo, {
-                    body: cuerpo,
-                    icon: "https://cdn-icons-png.flaticon.com/512/3081/3081559.png"
-                });
-            } catch (e) {
-                toast(`${titulo}: ${cuerpo}`);
-            }
+            try { new Notification(titulo, { body: cuerpo, icon: "https://cdn-icons-png.flaticon.com/512/3081/3081559.png" }); }
+            catch (e) { toast(`${titulo}: ${cuerpo}`); }
         }
 
         function evaluarNotificacionesNuevas() {
@@ -496,52 +558,33 @@
             const nomTienda = String(state.usuario.nombreTienda || state.usuario.nombre || '').toLowerCase();
 
             if (!cacheAlertas.inicializado) {
-                state.pedidos.forEach(p => {
-                    cacheAlertas.pedidosIds.add(String(p.orderId));
-                    cacheAlertas.estadosPedidos[String(p.orderId)] = String(p.estado);
-                });
+                state.pedidos.forEach(p => { cacheAlertas.pedidosIds.add(String(p.orderId)); cacheAlertas.estadosPedidos[String(p.orderId)] = String(p.estado); });
                 state.mandados.forEach(m => cacheAlertas.mandadosIds.add(String(m.mandadoId)));
                 cacheAlertas.inicializado = true;
                 return;
             }
-
             if (state.usuario.esMandadero) {
                 state.mandados.forEach(m => {
                     const id = String(m.mandadoId);
                     if (!cacheAlertas.mandadosIds.has(id)) {
                         cacheAlertas.mandadosIds.add(id);
                         if (m.estado === "Abierto" && String(m.solicitanteId) !== uid) {
-                            enviarNotificacionPush(
-                                `Nuevo mandado en ${m.edificio} (Q${m.tarifaPropuesta})`,
-                                m.queNecesita
-                            );
+                            enviarNotificacionPush(`Nuevo mandado en ${m.edificio} (Q${m.tarifaPropuesta})`, m.queNecesita);
                         }
                     }
                 });
             }
-
             state.pedidos.forEach(p => {
                 const id = String(p.orderId);
                 const esMioVendedor = state.usuario.esVendedor && String(p.tiendaNombre || '').toLowerCase().includes(nomTienda);
                 const esMioCliente = String(p.clienteId || '') === uid;
-
                 if (!cacheAlertas.pedidosIds.has(id)) {
                     cacheAlertas.pedidosIds.add(id);
                     cacheAlertas.estadosPedidos[id] = String(p.estado);
-                    if (esMioVendedor) {
-                        enviarNotificacionPush(
-                            `Nuevo pedido: ${p.clienteNombre}`,
-                            `${p.detalleItems} — Q${Number(p.total || 0).toFixed(2)}`
-                        );
-                    }
+                    if (esMioVendedor) enviarNotificacionPush(`Nuevo pedido: ${p.clienteNombre}`, `${p.detalleItems} — Q${Number(p.total || 0).toFixed(2)}`);
                 } else if (cacheAlertas.estadosPedidos[id] !== String(p.estado)) {
                     cacheAlertas.estadosPedidos[id] = String(p.estado);
-                    if (esMioCliente) {
-                        enviarNotificacionPush(
-                            `Actualización de ${p.tiendaNombre}`,
-                            `Tu pedido ${id} ahora está: ${p.estado}`
-                        );
-                    }
+                    if (esMioCliente) enviarNotificacionPush(`Actualización de ${p.tiendaNombre}`, `Tu pedido ${id} ahora está: ${p.estado}`);
                 }
             });
         }
@@ -553,10 +596,8 @@
             const x = Math.sin(dLat/2)**2 + Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLon/2)**2;
             return R * (2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)));
         }
-
         function togglePopoverEdificio() {
-            const pop = document.getElementById('popover-edificio');
-            pop.classList.toggle('hidden');
+            const pop = document.getElementById('popover-edificio'); pop.classList.toggle('hidden');
             const list = document.getElementById('lista-opciones-edificio');
             const base = state.edificios.length ? state.edificios : [{ nombre: "Parque 11", latitud: 14.6145, longitud: -90.5562, radioKm: 2 }];
             list.innerHTML = `<button onclick="setEdificio('Todos')" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-white/5">Toda la red</button>` +
@@ -567,7 +608,8 @@
         }
         function setEdificio(ed) {
             state.edificioActivo = ed; localStorage.setItem('m_edificio_activo', ed);
-            document.getElementById('nav-edificio-actual').textContent = ed === 'Todos' ? 'Todos los edificios' : ed;
+            document.getElementById('nav-edificio-actual').textContent = ed === 'Todos' ? 'Todos' : ed;
+            document.getElementById('subtitulo-contexto').textContent = ed === 'Todos' ? 'Mostrando tiendas y entregas en toda la red' : `Mostrando tiendas y entregas en ${ed}`;
             document.getElementById('popover-edificio').classList.add('hidden');
             renderizarCatalogo(); renderizarEntregas();
         }
@@ -577,8 +619,7 @@
                 const base = state.edificios.length ? state.edificios : [{ nombre: "Parque 11", latitud: 14.6145, longitud: -90.5562, radioKm: 2 }];
                 let best = base[0], minD = Infinity;
                 base.forEach(e => { const d = haversineKm(state.userGps.lat, state.userGps.lng, e.latitud, e.longitud); if (d !== null && d < minD) { minD = d; best = e; } });
-                setEdificio(best.nombre);
-                toast(`Ubicado cerca de ${best.nombre}`);
+                setEdificio(best.nombre); toast(`Ubicado cerca de ${best.nombre}`);
             });
         }
 
@@ -586,17 +627,39 @@
             state.categoriaActiva = c;
             document.querySelectorAll('.cat-pill').forEach(btn => {
                 btn.className = btn.id === 'cat-' + c
-                    ? "cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-zinc-950"
-                    : "cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface text-zinc-400 border hairline";
+                    ? "cat-pill shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-zinc-950"
+                    : "cat-pill shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-surface text-zinc-300 border hairline";
             });
             renderizarCatalogo();
         }
 
+        function cambiarModoExploracion(m) {
+            state.modoExploracion = m;
+            state.tiendaSeleccionadaKey = null;
+            document.getElementById('tab-exp-tiendas').className = m === 'tiendas' ? "px-3.5 py-1.5 rounded-full font-semibold bg-white text-zinc-950" : "px-3.5 py-1.5 rounded-full font-medium text-zinc-400";
+            document.getElementById('tab-exp-productos').className = m === 'productos' ? "px-3.5 py-1.5 rounded-full font-semibold bg-white text-zinc-950" : "px-3.5 py-1.5 rounded-full font-medium text-zinc-400";
+            actualizarNavMovilActivo(m === 'tiendas' ? 'mob-btn-locales' : 'mob-btn-articulos');
+            renderizarCatalogo();
+        }
+
+        function actualizarNavMovilActivo(idActivo) {
+            ['mob-btn-locales','mob-btn-articulos','mob-btn-pedidos','mob-btn-entregas','mob-btn-tienda','mob-btn-cuenta'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const isAct = id === idActivo;
+                el.classList.toggle('text-emerald-400', isAct);
+                el.classList.toggle('font-semibold', isAct);
+                el.classList.toggle('text-zinc-400', !isAct);
+                el.classList.toggle('font-medium', !isAct);
+            });
+        }
+
         function cambiarVista(v) {
             ['explorar','pedidos','entregas','tienda'].forEach(id => document.getElementById('vista-' + id).classList.toggle('hidden', id !== v));
-            if (v === 'pedidos') renderizarPedidosCliente();
-            if (v === 'entregas') renderizarEntregas();
-            if (v === 'tienda') { renderizarPedidosVendedor(); renderizarMisProductos(); }
+            if (v === 'explorar') actualizarNavMovilActivo(state.modoExploracion === 'tiendas' ? 'mob-btn-locales' : 'mob-btn-articulos');
+            if (v === 'pedidos') { actualizarNavMovilActivo('mob-btn-pedidos'); renderizarPedidosCliente(); }
+            if (v === 'entregas') { actualizarNavMovilActivo('mob-btn-entregas'); renderizarEntregas(); }
+            if (v === 'tienda') { actualizarNavMovilActivo('mob-btn-tienda'); renderizarPedidosVendedor(); renderizarMisProductos(); }
         }
 
         function actualizarUIUsuario() {
@@ -628,6 +691,7 @@
             state.pedidos = d.pedidos || [];
             state.mandados = d.mandados || [];
             state.edificios = d.edificios || [];
+            renderizarBannerPedidosActivos();
             renderizarCatalogo();
             renderizarPedidosCliente();
             renderizarEntregas();
@@ -636,50 +700,112 @@
             evaluarNotificacionesNuevas();
         }
 
+        // ==================== BANNER DE PEDIDOS ACTIVOS EN INICIO ====================
+        function renderizarBannerPedidosActivos() {
+            const wrap = document.getElementById('banner-pedidos-activos');
+            const listEl = document.getElementById('banner-pedidos-lista');
+            const countEl = document.getElementById('banner-pedidos-count');
+            if (!wrap || !state.usuario) { if (wrap) wrap.classList.add('hidden'); return; }
+
+            const uid = String(state.usuario.userId);
+            const activos = state.pedidos.filter(p => String(p.clienteId || '') === uid && String(p.estado || '').toLowerCase() !== 'entregado');
+            if (!activos.length) { wrap.classList.add('hidden'); return; }
+
+            wrap.classList.remove('hidden');
+            countEl.textContent = `${activos.length} PEDIDO${activos.length > 1 ? 'S' : ''} ACTIVO${activos.length > 1 ? 'S' : ''} EN CURSO`;
+            listEl.innerHTML = activos.slice(0, 3).map(p => {
+                const est = String(p.estado || 'Recibido').toLowerCase();
+                const pct = est.includes('camino') ? 78 : (est.includes('preparando') ? 50 : 25);
+                return `
+                    <article onclick="cambiarVista('pedidos')" class="cursor-pointer bg-surface hover:bg-elevated/60 p-4 rounded-2xl border hairline space-y-2 transition">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs text-zinc-400 truncate"><span class="font-mono text-zinc-500">${p.orderId}</span> • <strong class="text-white text-sm">${p.tiendaNombre}</strong></p>
+                            <span class="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">${p.estado}</span>
+                        </div>
+                        <p class="text-xs text-emerald-400 font-semibold">${p.estado === 'En camino' ? 'En camino / Listo' : p.estado}</p>
+                        <p class="text-xs text-zinc-400 truncate">${p.detalleItems}</p>
+                        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-400 rounded-full transition-all" style="width:${pct}%"></div>
+                        </div>
+                    </article>`;
+            }).join('');
+        }
+
+        function cardProductoHTML(p) {
+            return `
+                <article class="bg-surface rounded-2xl overflow-hidden border hairline flex flex-col justify-between">
+                    <div>
+                        <img src="${p.imagenUrl || 'https://images.unsplash.com/photo-1546213290-e1b492ab3eee?w=600'}" class="w-full h-36 object-cover bg-canvas" onerror="this.src='https://images.unsplash.com/photo-1546213290-e1b492ab3eee?w=600'">
+                        <div class="p-4">
+                            <span class="text-[11px] text-emerald-400 font-semibold">${p.vendedorNombre}</span>
+                            <h4 class="font-bold text-sm text-white">${p.nombre}</h4>
+                            <p class="text-xs text-zinc-400 mt-1 line-clamp-2">${p.descripcion || ''}</p>
+                        </div>
+                    </div>
+                    <div class="px-4 py-3 border-t hairline flex justify-between items-center">
+                        <span class="font-bold text-sm text-white">Q${Number(p.precio).toFixed(2)}</span>
+                        <button onclick="addCart('${p.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-bold">Agregar</button>
+                    </div>
+                </article>`;
+        }
+
         function renderizarCatalogo() {
             const dir = document.getElementById('grid-tiendas-directorio');
+            const todos = document.getElementById('grid-todos-productos');
             const det = document.getElementById('bloque-detalle-tienda');
-            const map = {};
-            state.productos.filter(p => {
+            const cnt = document.getElementById('contador-resultados');
+
+            const filtrados = state.productos.filter(p => {
                 if (state.edificioActivo !== 'Todos' && !String(p.edificio).toLowerCase().includes(state.edificioActivo.toLowerCase())) return false;
                 if (state.categoriaActiva !== 'Todos' && p.categoria !== state.categoriaActiva) return false;
                 if (state.busqueda && !(String(p.nombre).toLowerCase().includes(state.busqueda) || String(p.vendedorNombre).toLowerCase().includes(state.busqueda))) return false;
                 return true;
-            }).forEach(p => {
+            });
+
+            const map = {};
+            filtrados.forEach(p => {
                 const k = p.vendedorNombre || 'Local';
-                if (!map[k]) map[k] = { key: k, nombre: k, tieneDelivery: tiendaTieneDelivery(k), items: [] };
+                if (!map[k]) map[k] = { key: k, nombre: k, ubicacion: p.vendedorUbicacion || p.edificio, categoria: p.categoria, tieneDelivery: tiendaTieneDelivery(k), items: [] };
                 map[k].items.push(p);
             });
 
             if (state.tiendaSeleccionadaKey && map[state.tiendaSeleccionadaKey]) {
-                dir.classList.add('hidden'); det.classList.remove('hidden');
+                dir.classList.add('hidden'); todos.classList.add('hidden'); det.classList.remove('hidden');
                 const t = map[state.tiendaSeleccionadaKey];
                 document.getElementById('detalle-tienda-nombre').textContent = t.nombre;
-                document.getElementById('grid-productos-tienda').innerHTML = t.items.map(p => `
-                    <article class="bg-surface rounded-2xl overflow-hidden border hairline">
-                        <img src="${p.imagenUrl || 'https://images.unsplash.com/photo-1546213290-e1b492ab3eee?w=600'}" class="w-full h-36 object-cover bg-canvas">
-                        <div class="p-4 flex justify-between items-center">
-                            <div><h4 class="font-bold text-sm text-white">${p.nombre}</h4><p class="text-xs text-emerald-400">Q${Number(p.precio).toFixed(2)}</p></div>
-                            <button onclick="addCart('${p.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-bold">Agregar</button>
-                        </div>
-                    </article>`).join('');
+                document.getElementById('grid-productos-tienda').innerHTML = t.items.map(cardProductoHTML).join('');
                 return;
             }
-            det.classList.add('hidden'); dir.classList.remove('hidden');
-            const list = Object.values(map);
-            dir.innerHTML = list.length ? list.map(t => {
-                const img = (t.items.find(i => i.imagenUrl && i.imagenUrl.startsWith('http')) || {}).imagenUrl || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600';
-                return `
-                    <article onclick="state.tiendaSeleccionadaKey='${t.key}'; renderizarCatalogo();" class="cursor-pointer bg-surface rounded-2xl overflow-hidden border hairline hover:border-emerald-500/40 transition">
-                        <div class="relative h-40">
-                            <img src="${img}" class="w-full h-full object-cover">
-                            <div class="absolute inset-0 bg-gradient-to-t from-canvas/90 to-transparent"></div>
-                            <span class="absolute top-3 right-3 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-canvas/85 border hairline ${t.tieneDelivery ? 'text-emerald-400' : 'text-amber-300'}">${t.tieneDelivery ? 'Delivery propio' : 'Con mandadero'}</span>
-                            <h4 class="absolute bottom-3 left-3 font-bold text-white">${t.nombre}</h4>
-                        </div>
-                        <div class="p-3 text-xs text-zinc-400 flex justify-between"><span>${t.items.length} productos</span><span class="text-emerald-400">Ver menú →</span></div>
-                    </article>`;
-            }).join('') : `<p class="col-span-full text-xs text-zinc-500 bg-surface p-8 rounded-2xl border hairline text-center">No hay tiendas que coincidan con tu búsqueda.</p>`;
+            det.classList.add('hidden');
+
+            if (state.modoExploracion === 'tiendas') {
+                dir.classList.remove('hidden'); todos.classList.add('hidden');
+                const list = Object.values(map);
+                cnt.textContent = `${list.length} local(es)`;
+                dir.innerHTML = list.length ? list.map(t => {
+                    const img = (t.items.find(i => i.imagenUrl && i.imagenUrl.startsWith('http')) || {}).imagenUrl || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600';
+                    return `
+                        <article onclick="state.tiendaSeleccionadaKey='${t.key}'; renderizarCatalogo();" class="cursor-pointer bg-surface rounded-2xl overflow-hidden border hairline hover:border-emerald-500/40 transition">
+                            <div class="relative h-44">
+                                <img src="${img}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600'">
+                                <div class="absolute inset-0 bg-gradient-to-t from-canvas/95 via-canvas/20 to-transparent"></div>
+                                <span class="absolute top-3 right-3 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-canvas/85 border hairline ${t.tieneDelivery ? 'text-emerald-400' : 'text-amber-300'}">${t.tieneDelivery ? 'Delivery propio' : 'Con mandadero'}</span>
+                                <div class="absolute bottom-3 left-3.5 right-3.5">
+                                    <h4 class="font-bold text-base text-white truncate">${t.nombre}</h4>
+                                    <p class="text-[11px] text-zinc-300 truncate">${t.ubicacion}</p>
+                                </div>
+                            </div>
+                            <div class="px-3.5 py-2.5 text-xs text-zinc-400 flex justify-between border-t hairline">
+                                <span>${t.categoria || 'Comercio local'}</span>
+                                <span class="text-emerald-400 font-semibold">Ver menú (${t.items.length}) →</span>
+                            </div>
+                        </article>`;
+                }).join('') : `<p class="col-span-full text-xs text-zinc-500 bg-surface p-8 rounded-2xl border hairline text-center">No hay tiendas que coincidan con tu búsqueda.</p>`;
+            } else {
+                dir.classList.add('hidden'); todos.classList.remove('hidden');
+                cnt.textContent = `${filtrados.length} artículo(s)`;
+                todos.innerHTML = filtrados.length ? filtrados.map(cardProductoHTML).join('') : `<p class="col-span-full text-xs text-zinc-500 bg-surface p-8 rounded-2xl border hairline text-center">No hay artículos que coincidan con tu búsqueda.</p>`;
+            }
         }
 
         function addCart(id) {
@@ -717,7 +843,6 @@
                 </div>`).join('') + `</div>`;
         }
 
-        // VISTA COMPRADOR: FILTRADA ESTRICTAMENTE POR userId + HISTORIAL OCULTABLE
         function abrirModalMandado() { if (!state.usuario) return abrirModalAuth(); document.getElementById('modal-mandado').classList.remove('hidden'); }
         async function publicarMandado() {
             const res = await api.post({
@@ -733,9 +858,9 @@
         async function borrarMandado(mandadoId) {
             if (!confirm('¿Cancelar y borrar este mandado?')) return;
             const res = await api.post({ action: "delete_mandado", mandadoId: String(mandadoId) });
-            if (res.status === "ok") { toast('Mandado eliminado'); cargarDatosNube(); }
-            else toast(res.message || 'Error');
+            if (res.status === "ok") { toast('Mandado eliminado'); cargarDatosNube(); } else toast(res.message || 'Error');
         }
+
         function renderizarPedidosCliente() {
             const contM = document.getElementById('lista-mis-mandados');
             const contP = document.getElementById('lista-mis-pedidos');
@@ -744,10 +869,7 @@
             if (!state.usuario) return;
             const uid = String(state.usuario.userId);
 
-            const miosM = state.mandados.filter(m =>
-                String(m.solicitanteId || '') === uid &&
-                (state.mostrarHistorialPedidos || m.estado !== 'Entregado')
-            );
+            const miosM = state.mandados.filter(m => String(m.solicitanteId || '') === uid && (state.mostrarHistorialPedidos || m.estado !== 'Entregado'));
             contM.innerHTML = miosM.map(m => {
                 const idxM = m.estado === 'Entregado' ? 3 : (m.estado === 'En camino' ? 2 : (m.estado === 'Recogido' || m.estado === 'Asignado' ? 1 : 0));
                 const ofertas = (m.ofertas || []).map(o => `
@@ -759,10 +881,7 @@
                     <article class="bg-surface p-5 rounded-2xl border hairline space-y-3">
                         <div class="flex justify-between items-start gap-2">
                             <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-[11px] font-mono text-zinc-500">${m.mandadoId}</span>
-                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${m.estado}</span>
-                                </div>
+                                <div class="flex items-center gap-2"><span class="text-[11px] font-mono text-zinc-500">${m.mandadoId}</span><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${m.estado}</span></div>
                                 <h4 class="font-bold text-base text-white mt-1">${m.queNecesita}</h4>
                             </div>
                             <div class="flex items-center gap-2">
@@ -776,10 +895,7 @@
                     </article>`;
             }).join('');
 
-            const miosP = state.pedidos.filter(p =>
-                String(p.clienteId || '') === uid &&
-                (state.mostrarHistorialPedidos || String(p.estado || '').toLowerCase() !== 'entregado')
-            );
+            const miosP = state.pedidos.filter(p => String(p.clienteId || '') === uid && (state.mostrarHistorialPedidos || String(p.estado || '').toLowerCase() !== 'entregado'));
             contP.innerHTML = miosP.length ? miosP.map(p => {
                 const est = String(p.estado || 'Recibido').toLowerCase();
                 const idxP = est.includes('entregado') ? 3 : (est.includes('camino') ? 2 : (est.includes('preparando') ? 1 : 0));
@@ -787,28 +903,19 @@
                     <article class="bg-surface p-5 rounded-2xl border hairline space-y-3">
                         <div class="flex justify-between items-start gap-2">
                             <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-[11px] font-mono text-zinc-500">${p.orderId}</span>
-                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${p.estado}</span>
-                                </div>
+                                <div class="flex items-center gap-2"><span class="text-[11px] font-mono text-zinc-500">${p.orderId}</span><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${p.estado}</span></div>
                                 <h4 class="font-bold text-base text-white mt-1">${p.tiendaNombre || 'Tienda'}</h4>
                                 <p class="text-xs text-zinc-400 mt-0.5">${p.detalleItems}</p>
                             </div>
                             <span class="text-sm font-extrabold text-white">Q ${Number(p.total || 0).toFixed(2)}</span>
                         </div>
                         ${trackerHTML(['Recibido','Preparando','En camino','Entregado'], idxP)}
-                        <div class="pt-2 border-t hairline flex justify-between text-[11px] text-zinc-400">
-                            <span>${p.puntoEntrega || 'Puerta del apartamento'}</span>
-                            <span>${p.metodoPago || 'Efectivo'}</span>
-                        </div>
+                        <div class="pt-2 border-t hairline flex justify-between text-[11px] text-zinc-400"><span>${p.puntoEntrega || 'Puerta del apartamento'}</span><span>${p.metodoPago || 'Efectivo'}</span></div>
                     </article>`;
             }).join('') : '<p class="text-xs text-zinc-500 bg-surface p-6 rounded-2xl border hairline text-center">No hay pedidos activos en tiendas.</p>';
         }
-        async function aceptarOferta(mandadoId, ofertaId) {
-            await api.post({ action: "accept_mandado_offer", mandadoId, ofertaId }); toast('Mandadero asignado'); cargarDatosNube();
-        }
+        async function aceptarOferta(mandadoId, ofertaId) { await api.post({ action: "accept_mandado_offer", mandadoId, ofertaId }); toast('Mandadero asignado'); cargarDatosNube(); }
 
-        // CENTRO DE ENTREGAS (EXCLUSIVO MANDADEROS)
         function abrirModalOferta(id, monto, esDirecto) {
             document.getElementById('offer-mandado-id').value = id;
             document.getElementById('offer-monto').value = monto;
@@ -820,33 +927,21 @@
             const res = await api.post({
                 action: "offer_mandado", mandadoId: document.getElementById('offer-mandado-id').value,
                 repartidorId: u.userId, repartidorNombre: u.nombre, repartidorTelefono: u.telefono,
-                montoOferta: Number(document.getElementById('offer-monto').value),
-                tiempoEst: document.getElementById('offer-tiempo').value,
-                bancoCuenta: u.bancoCuenta || '', aceptaEfectivo: u.aceptaEfectivo !== false,
-                nota: document.getElementById('offer-nota').value
+                montoOferta: Number(document.getElementById('offer-monto').value), tiempoEst: document.getElementById('offer-tiempo').value,
+                bancoCuenta: u.bancoCuenta || '', aceptaEfectivo: u.aceptaEfectivo !== false, nota: document.getElementById('offer-nota').value
             });
-            if (res.status === "ok") { document.getElementById('modal-oferta').classList.add('hidden'); toast('Oferta enviada'); cargarDatosNube(); }
-            else toast(res.message || 'Error');
+            if (res.status === "ok") { document.getElementById('modal-oferta').classList.add('hidden'); toast('Oferta enviada'); cargarDatosNube(); } else toast(res.message || 'Error');
         }
-        async function cambiarEstadoMandado(id, estado) {
-            await api.post({ action: "update_mandado_status", mandadoId: id, estado });
-            toast(`Estado actualizado: ${estado}`); cargarDatosNube();
-        }
+        async function cambiarEstadoMandado(id, estado) { await api.post({ action: "update_mandado_status", mandadoId: id, estado }); toast(`Estado actualizado: ${estado}`); cargarDatosNube(); }
         function renderizarEntregas() {
             const cont = document.getElementById('grid-entregas');
             const btnHistE = document.getElementById('btn-toggle-hist-entregas');
             if (!state.usuario || !state.usuario.esMandadero) return;
             const uid = String(state.usuario.userId);
-
-            if (btnHistE) {
-                btnHistE.classList.toggle('hidden', state.tabEntregas !== 'activas');
-                btnHistE.textContent = state.mostrarHistorialEntregas ? 'Ocultar entregadas' : 'Ver entregadas';
-            }
-
+            if (btnHistE) { btnHistE.classList.toggle('hidden', state.tabEntregas !== 'activas'); btnHistE.textContent = state.mostrarHistorialEntregas ? 'Ocultar entregadas' : 'Ver entregadas'; }
             const list = state.tabEntregas === 'disponibles'
                 ? state.mandados.filter(m => m.estado === 'Abierto' && String(m.solicitanteId) !== uid)
                 : state.mandados.filter(m => String(m.repartidorId) === uid && (state.mostrarHistorialEntregas || m.estado !== 'Entregado'));
-
             document.getElementById('tab-ent-disp').className = state.tabEntregas === 'disponibles' ? "px-3.5 py-1.5 rounded-lg font-semibold bg-elevated text-white" : "px-3.5 py-1.5 rounded-lg font-medium text-zinc-400";
             document.getElementById('tab-ent-act').className = state.tabEntregas === 'activas' ? "px-3.5 py-1.5 rounded-lg font-semibold bg-elevated text-white" : "px-3.5 py-1.5 rounded-lg font-medium text-zinc-400";
 
@@ -855,14 +950,10 @@
                 const telCliente = String(m.solicitanteTelefono || '').replace(/\D/g, '');
                 const waMsg = encodeURIComponent(`Hola ${m.solicitanteNombre}, actualización de tu mandado ${m.mandadoId}: ${m.estado}.`);
                 const idxM = m.estado === 'Entregado' ? 3 : (m.estado === 'En camino' ? 2 : (m.estado === 'Recogido' ? 1 : 0));
-
                 if (m.estado === 'Abierto') {
                     return `
                         <article class="bg-surface p-5 rounded-2xl border hairline space-y-3">
-                            <div class="flex justify-between items-center text-xs">
-                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">${m.edificio}</span>
-                                <span class="text-base font-extrabold text-white">Q${m.tarifaPropuesta}</span>
-                            </div>
+                            <div class="flex justify-between items-center text-xs"><span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">${m.edificio}</span><span class="text-base font-extrabold text-white">Q${m.tarifaPropuesta}</span></div>
                             <h4 class="font-bold text-sm text-white">${m.queNecesita}</h4>
                             <p class="text-xs text-zinc-400">Entrega a: ${m.solicitanteNombre} • Pago: <strong class="text-zinc-200">${vueltoTxt}</strong></p>
                             <div class="grid grid-cols-2 gap-2 pt-1">
@@ -871,13 +962,9 @@
                             </div>
                         </article>`;
                 }
-
                 return `
                     <article class="bg-surface p-5 rounded-2xl border hairline space-y-3">
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="font-mono text-zinc-500">${m.mandadoId}</span>
-                            <span class="font-bold text-emerald-400">Q${m.tarifaFinal || m.tarifaPropuesta}</span>
-                        </div>
+                        <div class="flex justify-between items-center text-xs"><span class="font-mono text-zinc-500">${m.mandadoId}</span><span class="font-bold text-emerald-400">Q${m.tarifaFinal || m.tarifaPropuesta}</span></div>
                         <h4 class="font-bold text-sm text-white">${m.queNecesita}</h4>
                         <p class="text-xs text-zinc-400">Cliente: ${m.solicitanteNombre} • ${vueltoTxt}</p>
                         ${trackerHTML(['Asignado','Recogido','En camino','Entregado'], idxM)}
@@ -894,17 +981,11 @@
             }).join('') : `<p class="text-xs text-zinc-500 bg-surface p-8 rounded-2xl border hairline text-center">No hay entregas en esta vista.</p>`;
         }
 
-        // VENDEDOR: MÉTRICAS + PEDIDOS + INVENTARIO
         function filtrarInventarioVendedor(f) {
             state.filtroInventario = f;
-            ['todos','bajo','agotados'].forEach(k => {
-                document.getElementById('inv-tab-' + k).className = k === f
-                    ? "px-3 py-1 rounded-lg font-semibold bg-elevated text-white"
-                    : "px-3 py-1 rounded-lg font-medium text-zinc-400";
-            });
+            ['todos','bajo','agotados'].forEach(k => { document.getElementById('inv-tab-' + k).className = k === f ? "px-3 py-1 rounded-lg font-semibold bg-elevated text-white" : "px-3 py-1 rounded-lg font-medium text-zinc-400"; });
             renderizarMisProductos();
         }
-
         function renderizarMisProductos() {
             const cont = document.getElementById('lista-mis-productos');
             if (!cont || !state.usuario || !state.usuario.esVendedor) return;
@@ -917,11 +998,7 @@
                 const pr = Number(p.precio) || 0, co = Number(p.costoUnitario) || 0, vd = Number(p.unidadesVendidas) || 0;
                 const gn = p.gananciaAcumulada ? Number(p.gananciaAcumulada) : (pr - co) * vd;
                 ingresos += pr * vd; ganancia += gn; vendidasTot += vd;
-                if (!p.esIlimitado) {
-                    const disp = Math.max(0, Number(p.unidadesDisponibles) || 0);
-                    stockTot += disp; valorStock += pr * disp;
-                    if (disp <= 3) alertas++;
-                }
+                if (!p.esIlimitado) { const disp = Math.max(0, Number(p.unidadesDisponibles) || 0); stockTot += disp; valorStock += pr * disp; if (disp <= 3) alertas++; }
             });
             const margen = ingresos > 0 ? Math.round((ganancia / ingresos) * 100) : 0;
             document.getElementById('metrica-ingresos').textContent = `Q ${ingresos.toFixed(2)}`;
@@ -940,16 +1017,11 @@
                 const pr = Number(p.precio) || 0, co = Number(p.costoUnitario) || 0, vd = Number(p.unidadesVendidas) || 0;
                 const gn = p.gananciaAcumulada ? Number(p.gananciaAcumulada) : (pr - co) * vd;
                 const disp = Number(p.unidadesDisponibles) || 0;
-                const badge = p.esIlimitado
-                    ? `<span class="text-[11px] text-zinc-400 bg-surface px-2.5 py-0.5 rounded-full border hairline">Bajo pedido</span>`
-                    : (disp <= 1 ? `<span class="text-[11px] font-semibold bg-amber-500/15 text-amber-300 px-2.5 py-0.5 rounded-full">Quedan ${disp}</span>`
-                                 : `<span class="text-[11px] font-semibold text-zinc-200 bg-surface px-2.5 py-0.5 rounded-full border hairline">${disp} unid.</span>`);
+                const badge = p.esIlimitado ? `<span class="text-[11px] text-zinc-400 bg-surface px-2.5 py-0.5 rounded-full border hairline">Bajo pedido</span>`
+                    : (disp <= 1 ? `<span class="text-[11px] font-semibold bg-amber-500/15 text-amber-300 px-2.5 py-0.5 rounded-full">Quedan ${disp}</span>` : `<span class="text-[11px] font-semibold text-zinc-200 bg-surface px-2.5 py-0.5 rounded-full border hairline">${disp} unid.</span>`);
                 return `
                     <div class="bg-canvas p-4 rounded-2xl border hairline space-y-3">
-                        <div class="flex items-start justify-between gap-2">
-                            <div><p class="font-bold text-sm text-white">${p.nombre}</p><span class="text-[11px] text-zinc-500">${p.categoria || 'Comida'}</span></div>
-                            ${badge}
-                        </div>
+                        <div class="flex items-start justify-between gap-2"><div><p class="font-bold text-sm text-white">${p.nombre}</p><span class="text-[11px] text-zinc-500">${p.categoria || 'Comida'}</span></div>${badge}</div>
                         <div class="grid grid-cols-2 gap-2 bg-surface/80 p-3 rounded-xl border hairline text-xs">
                             <div><span class="text-[10px] text-zinc-500 block">Precio / Costo</span><p class="font-bold text-zinc-100 mt-0.5">Q ${pr.toFixed(2)} <span class="text-[10px] font-normal text-zinc-500">(C: Q ${co.toFixed(2)})</span></p></div>
                             <div class="text-right"><span class="text-[10px] text-zinc-500 block">Ganancia (${vd} vend.)</span><p class="font-bold text-emerald-400 mt-0.5">+ Q ${gn.toFixed(2)}</p></div>
@@ -963,7 +1035,6 @@
                     </div>`;
             }).join('') : '<p class="text-xs text-zinc-500 text-center py-4">Sin productos en esta vista.</p>';
         }
-
         function abrirEditarProducto(id) {
             const p = state.productos.find(x => String(x.id) === String(id)); if (!p) return;
             document.getElementById('edit-prod-id').value = p.id;
@@ -973,28 +1044,16 @@
             document.getElementById('modal-editar-producto').classList.remove('hidden');
         }
         async function guardarEdicionProducto() {
-            await api.post({
-                action: "edit_product", id: document.getElementById('edit-prod-id').value,
-                nombre: document.getElementById('edit-prod-nombre').value.trim(),
-                precio: Number(document.getElementById('edit-prod-precio').value) || 0,
-                costoUnitario: Number(document.getElementById('edit-prod-costo').value) || 0
-            });
-            document.getElementById('modal-editar-producto').classList.add('hidden');
-            toast('Producto actualizado'); cargarDatosNube();
+            await api.post({ action: "edit_product", id: document.getElementById('edit-prod-id').value, nombre: document.getElementById('edit-prod-nombre').value.trim(), precio: Number(document.getElementById('edit-prod-precio').value) || 0, costoUnitario: Number(document.getElementById('edit-prod-costo').value) || 0 });
+            document.getElementById('modal-editar-producto').classList.add('hidden'); toast('Producto actualizado'); cargarDatosNube();
         }
-        async function registrarVentaRapida(id) {
-            await api.post({ action: "sell", id: String(id), cantidadVendida: 1 });
-            toast('Venta registrada (+1)'); cargarDatosNube();
-        }
+        async function registrarVentaRapida(id) { await api.post({ action: "sell", id: String(id), cantidadVendida: 1 }); toast('Venta registrada (+1)'); cargarDatosNube(); }
         function difundirProductoWA(id) {
             const p = state.productos.find(x => String(x.id) === String(id)); if (!p) return;
             const txt = `*${p.nombre}* — Q${Number(p.precio).toFixed(2)}\n${p.vendedorNombre}\nVer catálogo: https://fredorozco.github.io/VentasP11/`;
             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
         }
-        async function borrarProducto(id) {
-            if (!confirm('¿Eliminar este producto?')) return;
-            await api.post({ action: "delete", id: String(id) }); toast('Producto eliminado'); cargarDatosNube();
-        }
+        async function borrarProducto(id) { if (!confirm('¿Eliminar este producto?')) return; await api.post({ action: "delete", id: String(id) }); toast('Producto eliminado'); cargarDatosNube(); }
 
         function renderizarPedidosVendedor() {
             const cont = document.getElementById('lista-pedidos-vendedor'); if (!state.usuario || !state.usuario.esVendedor) return;
@@ -1004,10 +1063,7 @@
                 const waMsg = encodeURIComponent(`Hola ${p.clienteNombre}, tu pedido ${p.orderId} está en estado: ${p.estado}.`);
                 return `
                     <div class="bg-canvas p-4 rounded-xl border hairline space-y-2.5">
-                        <div class="text-xs">
-                            <span class="font-mono text-zinc-500">${p.orderId}</span> <strong class="text-white">${p.clienteNombre}</strong>
-                            <p class="text-zinc-300 mt-1">${p.detalleItems} • <strong class="text-emerald-400">Q ${Number(p.total).toFixed(2)}</strong></p>
-                        </div>
+                        <div class="text-xs"><span class="font-mono text-zinc-500">${p.orderId}</span> <strong class="text-white">${p.clienteNombre}</strong><p class="text-zinc-300 mt-1">${p.detalleItems} • <strong class="text-emerald-400">Q ${Number(p.total).toFixed(2)}</strong></p></div>
                         <div class="flex flex-wrap gap-2">
                             <select onchange="api.post({action:'update_order_status',orderId:'${p.orderId}',estado:this.value}).then(()=>{toast('Estado actualizado'); cargarDatosNube();})" class="flex-1 bg-surface text-zinc-100 px-3 py-1.5 rounded-lg border hairline text-xs font-semibold">
                                 <option value="Recibido" ${p.estado==='Recibido'?'selected':''}>1. Recibido / Agendado</option>
@@ -1023,135 +1079,75 @@
         }
 
         async function subirImagenAInternet() {
-            const fileInput = document.getElementById('prod-file-input');
-            const status = document.getElementById('status-carga-imagen');
-            const preview = document.getElementById('img-preview');
+            const fileInput = document.getElementById('prod-file-input'), status = document.getElementById('status-carga-imagen'), preview = document.getElementById('img-preview');
             if (!fileInput.files || !fileInput.files[0]) return;
             status.textContent = "Subiendo...";
             const fd = new FormData(); fd.append("image", fileInput.files[0]);
             try {
-                const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, { method: "POST", body: fd });
-                const json = await res.json();
+                const json = await (await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, { method: "POST", body: fd })).json();
                 document.getElementById('prod-imagen').value = json.data.url;
-                status.textContent = "Imagen lista";
-                preview.src = json.data.url;
-                preview.classList.remove('hidden');
+                status.textContent = "Imagen lista"; preview.src = json.data.url; preview.classList.remove('hidden');
             } catch (e) { status.textContent = "Error al subir"; }
         }
-
         async function publicarArticuloNuevo() {
             if (!state.usuario) return;
             const unid = document.getElementById('prod-unidades').value.trim();
             await api.post({
-                action: "create",
-                nombre: document.getElementById('prod-nombre').value.trim(),
-                precio: Number(document.getElementById('prod-precio').value) || 0,
-                costoUnitario: Number(document.getElementById('prod-costo').value) || 0,
-                descripcion: document.getElementById('prod-descripcion').value.trim(),
-                categoria: document.getElementById('prod-categoria').value,
-                unidades: unid ? unid : "ilimitado",
-                imagenUrl: document.getElementById('prod-imagen').value,
-                vendedorId: state.usuario.userId,
-                vendedorNombre: state.usuario.nombreTienda || state.usuario.nombre,
-                edificio: state.usuario.edificio,
-                whatsapp: state.usuario.telefono
+                action: "create", nombre: document.getElementById('prod-nombre').value.trim(),
+                precio: Number(document.getElementById('prod-precio').value) || 0, costoUnitario: Number(document.getElementById('prod-costo').value) || 0,
+                descripcion: document.getElementById('prod-descripcion').value.trim(), categoria: document.getElementById('prod-categoria').value,
+                unidades: unid ? unid : "ilimitado", imagenUrl: document.getElementById('prod-imagen').value,
+                vendedorId: state.usuario.userId, vendedorNombre: state.usuario.nombreTienda || state.usuario.nombre, edificio: state.usuario.edificio, whatsapp: state.usuario.telefono
             });
-            document.getElementById('prod-nombre').value = '';
-            document.getElementById('prod-precio').value = '';
-            document.getElementById('prod-costo').value = '';
-            document.getElementById('prod-unidades').value = '';
-            document.getElementById('prod-descripcion').value = '';
-            document.getElementById('prod-imagen').value = '';
-            document.getElementById('status-carga-imagen').textContent = 'Sin archivo';
-            document.getElementById('img-preview').classList.add('hidden');
+            ['prod-nombre','prod-precio','prod-costo','prod-unidades','prod-descripcion','prod-imagen'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('status-carga-imagen').textContent = 'Sin archivo'; document.getElementById('img-preview').classList.add('hidden');
             toast('Producto publicado'); cargarDatosNube();
         }
 
-        // AUTH
         function abrirModalAuth() {
-            document.getElementById('modal-auth').classList.remove('hidden');
-            document.getElementById('form-reset-box').classList.add('hidden');
+            document.getElementById('modal-auth').classList.remove('hidden'); document.getElementById('form-reset-box').classList.add('hidden');
             if (state.usuario) {
-                document.getElementById('auth-tabs').classList.add('hidden');
-                document.getElementById('form-login-box').classList.add('hidden');
-                document.getElementById('form-register-box').classList.remove('hidden');
-                document.getElementById('reg-credenciales-box').classList.add('hidden');
-                document.getElementById('btn-cerrar-sesion').classList.remove('hidden');
+                document.getElementById('auth-tabs').classList.add('hidden'); document.getElementById('form-login-box').classList.add('hidden');
+                document.getElementById('form-register-box').classList.remove('hidden'); document.getElementById('reg-credenciales-box').classList.add('hidden'); document.getElementById('btn-cerrar-sesion').classList.remove('hidden');
                 const u = state.usuario;
-                document.getElementById('reg-nombre').value = u.nombre || '';
-                document.getElementById('reg-telefono').value = u.telefono || '';
-                document.getElementById('reg-edificio').value = u.edificio || 'Parque 11';
-                document.getElementById('reg-torre').value = u.torre || '';
-                document.getElementById('reg-apto').value = u.apto || '';
-                document.getElementById('reg-es-mandadero').checked = Boolean(u.esMandadero);
-                document.getElementById('reg-es-vendedor').checked = Boolean(u.esVendedor);
+                document.getElementById('reg-nombre').value = u.nombre || ''; document.getElementById('reg-telefono').value = u.telefono || '';
+                document.getElementById('reg-edificio').value = u.edificio || 'Parque 11'; document.getElementById('reg-torre').value = u.torre || ''; document.getElementById('reg-apto').value = u.apto || '';
+                document.getElementById('reg-es-mandadero').checked = Boolean(u.esMandadero); document.getElementById('reg-es-vendedor').checked = Boolean(u.esVendedor);
                 document.getElementById('box-tienda-cfg').classList.toggle('hidden', !u.esVendedor);
-                document.getElementById('reg-nombre-tienda').value = u.nombreTienda || '';
-                document.getElementById('reg-tiene-delivery').checked = u.tieneDelivery !== false;
-                document.getElementById('reg-banco-cuenta').value = u.bancoCuenta || '';
-                document.getElementById('reg-acepta-efectivo').checked = u.aceptaEfectivo !== false;
-                document.getElementById('reg-acepta-transferencia').checked = u.aceptaTransferencia !== false;
+                document.getElementById('reg-nombre-tienda').value = u.nombreTienda || ''; document.getElementById('reg-tiene-delivery').checked = u.tieneDelivery !== false;
+                document.getElementById('reg-banco-cuenta').value = u.bancoCuenta || ''; document.getElementById('reg-acepta-efectivo').checked = u.aceptaEfectivo !== false; document.getElementById('reg-acepta-transferencia').checked = u.aceptaTransferencia !== false;
             } else {
-                document.getElementById('auth-tabs').classList.remove('hidden');
-                document.getElementById('reg-credenciales-box').classList.remove('hidden');
-                document.getElementById('btn-cerrar-sesion').classList.add('hidden');
+                document.getElementById('auth-tabs').classList.remove('hidden'); document.getElementById('reg-credenciales-box').classList.remove('hidden'); document.getElementById('btn-cerrar-sesion').classList.add('hidden');
                 cambiarTabAuth('login');
             }
         }
-        function cambiarTabAuth(t) {
-            document.getElementById('form-reset-box').classList.add('hidden');
-            document.getElementById('form-login-box').classList.toggle('hidden', t !== 'login');
-            document.getElementById('form-register-box').classList.toggle('hidden', t !== 'register');
-        }
-        function mostrarRecuperacion() {
-            document.getElementById('form-login-box').classList.add('hidden');
-            document.getElementById('form-register-box').classList.add('hidden');
-            document.getElementById('form-reset-box').classList.remove('hidden');
-        }
-        async function enviarCodigoReset() {
-            const res = await api.post({ action: "request_password_reset", email: document.getElementById('reset-email').value.trim() });
-            if (res.status === "ok") { document.getElementById('reset-step-2').classList.remove('hidden'); toast('Código enviado'); }
-            else toast(res.message || 'Error');
-        }
-        async function confirmarReset() {
-            const res = await api.post({ action: "reset_password", email: document.getElementById('reset-email').value.trim(), codigo: document.getElementById('reset-code').value.trim(), nuevaPassword: document.getElementById('reset-new-pass').value });
-            if (res.status === "ok") { toast('Contraseña actualizada'); cambiarTabAuth('login'); }
-            else toast(res.message || 'Error');
-        }
-        async function ejecutarLogin() {
-            const res = await api.post({ action: "login_user", email: document.getElementById('login-email').value.trim(), password: document.getElementById('login-password').value });
-            if (res.status === "ok") { state.usuario = res.user; localStorage.setItem('m_p11_usuario', JSON.stringify(res.user)); actualizarUIUsuario(); document.getElementById('modal-auth').classList.add('hidden'); toast('Sesión iniciada'); }
-            else toast(res.message || 'Error');
-        }
+        function cambiarTabAuth(t) { document.getElementById('form-reset-box').classList.add('hidden'); document.getElementById('form-login-box').classList.toggle('hidden', t !== 'login'); document.getElementById('form-register-box').classList.toggle('hidden', t !== 'register'); }
+        function mostrarRecuperacion() { document.getElementById('form-login-box').classList.add('hidden'); document.getElementById('form-register-box').classList.add('hidden'); document.getElementById('form-reset-box').classList.remove('hidden'); }
+        async function enviarCodigoReset() { const res = await api.post({ action: "request_password_reset", email: document.getElementById('reset-email').value.trim() }); if (res.status === "ok") { document.getElementById('reset-step-2').classList.remove('hidden'); toast('Código enviado'); } else toast(res.message || 'Error'); }
+        async function confirmarReset() { const res = await api.post({ action: "reset_password", email: document.getElementById('reset-email').value.trim(), codigo: document.getElementById('reset-code').value.trim(), nuevaPassword: document.getElementById('reset-new-pass').value }); if (res.status === "ok") { toast('Contraseña actualizada'); cambiarTabAuth('login'); } else toast(res.message || 'Error'); }
+        async function ejecutarLogin() { const res = await api.post({ action: "login_user", email: document.getElementById('login-email').value.trim(), password: document.getElementById('login-password').value }); if (res.status === "ok") { state.usuario = res.user; localStorage.setItem('m_p11_usuario', JSON.stringify(res.user)); actualizarUIUsuario(); document.getElementById('modal-auth').classList.add('hidden'); toast('Sesión iniciada'); cargarDatosNube(); } else toast(res.message || 'Error'); }
         async function guardarCuentaOUsuario() {
             const esEd = Boolean(state.usuario);
             const res = await api.post({
-                action: esEd ? "update_profile" : "register_user",
-                userId: esEd ? state.usuario.userId : "",
+                action: esEd ? "update_profile" : "register_user", userId: esEd ? state.usuario.userId : "",
                 email: document.getElementById('reg-email').value.trim(), password: document.getElementById('reg-password').value,
                 nombre: document.getElementById('reg-nombre').value.trim(), telefono: document.getElementById('reg-telefono').value.trim(),
                 edificio: document.getElementById('reg-edificio').value, torre: document.getElementById('reg-torre').value, apto: document.getElementById('reg-apto').value,
-                esMandadero: document.getElementById('reg-es-mandadero').checked,
-                esVendedor: document.getElementById('reg-es-vendedor').checked,
-                nombreTienda: document.getElementById('reg-nombre-tienda').value.trim(),
-                tieneDelivery: document.getElementById('reg-tiene-delivery').checked,
-                bancoCuenta: document.getElementById('reg-banco-cuenta').value.trim(),
-                aceptaEfectivo: document.getElementById('reg-acepta-efectivo').checked,
-                aceptaTransferencia: document.getElementById('reg-acepta-transferencia').checked
+                esMandadero: document.getElementById('reg-es-mandadero').checked, esVendedor: document.getElementById('reg-es-vendedor').checked,
+                nombreTienda: document.getElementById('reg-nombre-tienda').value.trim(), tieneDelivery: document.getElementById('reg-tiene-delivery').checked,
+                bancoCuenta: document.getElementById('reg-banco-cuenta').value.trim(), aceptaEfectivo: document.getElementById('reg-acepta-efectivo').checked, aceptaTransferencia: document.getElementById('reg-acepta-transferencia').checked
             });
-            if (res.status === "ok") { state.usuario = res.user; localStorage.setItem('m_p11_usuario', JSON.stringify(res.user)); actualizarUIUsuario(); document.getElementById('modal-auth').classList.add('hidden'); toast('Guardado'); cargarDatosNube(); }
-            else toast(res.message || 'Error');
+            if (res.status === "ok") { state.usuario = res.user; localStorage.setItem('m_p11_usuario', JSON.stringify(res.user)); actualizarUIUsuario(); document.getElementById('modal-auth').classList.add('hidden'); toast('Guardado'); cargarDatosNube(); } else toast(res.message || 'Error');
         }
-        function cerrarSesion() { state.usuario = null; localStorage.removeItem('m_p11_usuario'); actualizarUIUsuario(); document.getElementById('modal-auth').classList.add('hidden'); }
+        function cerrarSesion() { state.usuario = null; localStorage.removeItem('m_p11_usuario'); actualizarUIUsuario(); document.getElementById('modal-auth').classList.add('hidden'); renderizarBannerPedidosActivos(); }
 
         window.onload = () => {
-            document.getElementById('nav-edificio-actual').textContent = state.edificioActivo === 'Todos' ? 'Todos los edificios' : state.edificioActivo;
+            document.getElementById('nav-edificio-actual').textContent = state.edificioActivo === 'Todos' ? 'Todos' : state.edificioActivo;
+            document.getElementById('subtitulo-contexto').textContent = state.edificioActivo === 'Todos' ? 'Mostrando tiendas y entregas en toda la red' : `Mostrando tiendas y entregas en ${state.edificioActivo}`;
             actualizarUIUsuario();
             actualizarIndicadorPush();
             cargarDatosNube();
-            setInterval(() => {
-                if (!document.hidden) cargarDatosNube();
-            }, 25000);
+            setInterval(() => { if (!document.hidden) cargarDatosNube(); }, 25000);
         };
     </script>
 </body>
